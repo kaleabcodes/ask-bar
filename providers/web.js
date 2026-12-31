@@ -1,35 +1,20 @@
 // "!" web shortcuts ("!gh ask-bar"), typed URLs ("github.com") and the
 // "Search the web for …" fallback at the end of the default search.
 
-import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {bestScore} from '../core/fuzzy.js';
-import {DEFAULT_BANGS, asUrl, buildUrl, mergeBangs, parseBang} from '../core/web.js';
+import {asUrl, buildUrl, mergeBangs, parseBang} from '../core/web.js';
+import {openUri} from '../lib/launch.js';
 
 const ICON_SIZE = 32;
 const URL_SCORE = 900;        // a typed URL is almost certainly what you want
 const FALLBACK_SCORE = -1000; // always last
 
 export class WebProvider {
-    /**
-     * @param {Gio.Settings} settings
-     * @param {string} extensionPath  for the bundled brand logos
-     */
-    constructor(settings, extensionPath) {
+    /** @param {Gio.Settings} settings */
+    constructor(settings) {
         this._settings = settings;
-        this._logos = loadLogos(`${extensionPath}/icons/brands`);
-    }
-
-    // The site's official logo for built-in shortcuts (a custom shortcut
-    // reusing a built-in key but another URL gets the generic icon).
-    _icon(bang) {
-        const builtin = DEFAULT_BANGS.some(d => d.key === bang?.key && d.url === bang?.url);
-        const gicon = builtin ? this._logos.get(bang.key) : null;
-        return gicon
-            ? new St.Icon({gicon, icon_size: ICON_SIZE})
-            : new St.Icon({icon_name: 'web-browser-symbolic', icon_size: ICON_SIZE});
     }
 
     /**
@@ -78,8 +63,8 @@ export class WebProvider {
                 subtitle: url,
                 kind: 'Web',
                 score: URL_SCORE,
-                createIcon: () => new St.Icon({icon_name: 'web-browser-symbolic', icon_size: ICON_SIZE}),
-                activate: () => openUrl(url),
+                createIcon: webIcon,
+                activate: () => openUri(url),
             });
         }
         const engine = this._defaultEngine(this._bangs());
@@ -111,8 +96,8 @@ export class WebProvider {
             subtitle: `!${bang.key}  ·  ${hostOf(bang.url)}`,
             kind: 'Web',
             score,
-            createIcon: () => this._icon(bang),
-            activate: () => openUrl(url),
+            createIcon: webIcon,
+            activate: () => openUri(url),
         };
     }
 
@@ -124,33 +109,15 @@ export class WebProvider {
             subtitle: `!${bang.key}  ·  ${hostOf(bang.url)}`,
             kind: 'Web',
             score,
-            createIcon: () => this._icon(bang),
+            createIcon: webIcon,
             activate: null,
             fill: `!${bang.key} `,
         };
     }
-
-    destroy() {}
 }
 
-// Maps shortcut keys to logo files: "gh-symbolic.svg" or "yt.svg".
-// Symbolic logos (black brands) are recolored to the text color by GNOME.
-function loadLogos(dir) {
-    const logos = new Map();
-    for (const {key} of DEFAULT_BANGS) {
-        for (const name of [`${key}.svg`, `${key}-symbolic.svg`]) {
-            const path = `${dir}/${name}`;
-            if (GLib.file_test(path, GLib.FileTest.EXISTS)) {
-                logos.set(key, Gio.FileIcon.new(Gio.File.new_for_path(path)));
-                break;
-            }
-        }
-    }
-    return logos;
-}
-
-function openUrl(url) {
-    Gio.AppInfo.launch_default_for_uri_async(url, global.create_app_launch_context(0, -1), null, null);
+function webIcon() {
+    return new St.Icon({icon_name: 'web-browser-symbolic', icon_size: ICON_SIZE});
 }
 
 function hostOf(url) {

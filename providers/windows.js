@@ -13,7 +13,6 @@ import {bestScore} from '../core/fuzzy.js';
 // Slightly below apps, so "firefox" lists the app before its windows.
 const WEIGHT = 0.9;
 const ICON_SIZE = 32;
-// Mutter 49 dropped the MaximizeFlags argument of Meta.Window.maximize().
 // GNOME 49 dropped the flags argument of (un)maximize and added is_maximized().
 const SHELL_48 = Number.parseInt(Config.PACKAGE_VERSION) < 49;
 
@@ -51,8 +50,6 @@ export class WindowsProvider {
         }
         return results;
     }
-
-    destroy() {}
 }
 
 /**

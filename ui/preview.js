@@ -79,13 +79,14 @@ class FilePreview extends St.BoxLayout {
                     await stream.close_async(GLib.PRIORITY_DEFAULT, null);
                 }
                 if (!cancel.is_cancelled()) {
-                    const text = new TextDecoder().decode(bytes).replace(/\x00/g, '');
+                    const text = new TextDecoder().decode(bytes).replaceAll('\0', '');
                     this._body.text = text || 'Empty file';
                     if (size > bytes.length)
                         this._body.text += '\n\n… Preview truncated · Enter to open the full file';
                 }
             } else {
-                this._body.text = `${Gio.content_type_get_description(type) || 'File'} · ${GLib.format_size(size)}\nEnter to open in its default application`;
+                const description = Gio.content_type_get_description(type) || 'File';
+                this._body.text = `${description} · ${GLib.format_size(size)}\nEnter to open in its default application`;
             }
         } catch (error) {
             if (!isCancelled(error) && !cancel.is_cancelled())

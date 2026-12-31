@@ -2,10 +2,11 @@
 // and persists it to ~/.local/share/ask-bar/history.json. Nothing leaves
 // the machine.
 
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {learnedBonus, recordChoice} from '../core/learning.js';
-import {readFile, writeFile} from '../lib/async.js';
+import {isCancelled, readFile, writeFile} from '../lib/async.js';
 
 const SAVE_DELAY_MS = 2000; // batch writes
 
@@ -14,17 +15,19 @@ export class LearningStore {
         this._path = `${GLib.get_user_data_dir()}/ask-bar/history.json`;
         this._history = {};
         this._saveId = 0;
+        this._cancellable = new Gio.Cancellable();
         this._load();
     }
 
     async _load() {
-        const text = await readFile(this._path);
         try {
+            const text = await readFile(this._path, this._cancellable);
             const data = text ? JSON.parse(text) : {};
             // Keep choices made before loading finished.
             this._history = Object.assign(data && typeof data === 'object' ? data : {}, this._history);
-        } catch {
-            console.warn('[ask-bar] ignoring unreadable history.json');
+        } catch (e) {
+            if (!isCancelled(e))
+                console.warn('[ask-bar] ignoring unreadable history.json');
         }
     }
 
@@ -59,6 +62,7 @@ export class LearningStore {
     }
 
     destroy() {
+        this._cancellable.cancel();
         if (this._saveId) {
             GLib.source_remove(this._saveId);
             this._saveId = 0;

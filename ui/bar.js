@@ -22,6 +22,8 @@ const ANIMATION_MS = 120;
 const MAX_LIST_HEIGHT = 500;
 const HINT = 'Search for apps and commands…';
 
+const FILTERS = [[MODES.ALL, 'All'], [MODES.APPS, 'Apps'], [MODES.FILES, 'Files'], [MODES.COMMANDS, 'Actions']];
+
 const MODE_INFO = {
     [MODES.APPS]: {icon: 'view-app-grid-symbolic', chip: null},
     [MODES.ALL]: {icon: 'system-search-symbolic', chip: null},
@@ -96,7 +98,7 @@ class AskBar extends St.Widget {
         // Click or Ctrl+0…3. Hidden in the action list.
         this._filters = new St.BoxLayout({style_class: 'ab-filters', y_align: Clutter.ActorAlign.CENTER});
         this._filterButtons = new Map();
-        for (const [mode, label] of [[MODES.ALL, 'All'], [MODES.APPS, 'Apps'], [MODES.FILES, 'Files'], [MODES.COMMANDS, 'Actions']]) {
+        for (const [mode, label] of FILTERS) {
             const button = new St.Button({label, style_class: 'ab-filter', can_focus: false,
                 accessible_name: `Search ${label}`});
             button.connect('clicked', () => this._setFilter(mode));
@@ -248,7 +250,7 @@ class AskBar extends St.Widget {
         const info = MODE_INFO[parsed.mode];
         this._chip.visible = info.chip !== null;
         this._chip.text = info.chip ?? '';
-        this._enterHintLabel.text = info.enter ?? 'Open';
+        this._enterHintLabel.text = 'Open';
 
         this._cancelSearch();
         const generation = this._generation;
@@ -465,7 +467,7 @@ class AskBar extends St.Widget {
             // New rows have no allocation yet. Reset the first selection
             // directly so a previous scroll offset cannot clip its top edge.
             if (this._selected === 0)
-                this._scroll.vadjustment.ease(0, {duration: 0});
+                this._scroll.vadjustment.value = 0;
             else
                 ensureActorVisibleInScrollView(this._scroll, row);
         }
@@ -473,7 +475,7 @@ class AskBar extends St.Widget {
         const result = this._results[this._selected];
         this._enterHint.visible = Boolean(result?.activate || result?.fill);
         this._enterHintLabel.text = result?.fill ? 'Complete'
-            : result?.activateLabel ?? (this._actionsFor ? 'Run' : MODE_INFO[this._resultsMode]?.enter ?? 'Open');
+            : result?.activateLabel ?? (this._actionsFor ? 'Run' : 'Open');
         this._syncPreview(result);
         this._escapeHintLabel.text = this._actionsFor || this._preview.visible ? 'Back' : 'Close';
         this._actionsHint.visible = Boolean(result?.actions) && !this._actionsFor;
@@ -521,13 +523,24 @@ class AskBar extends St.Widget {
 
     // ── Alt+Enter action list ─────────────────────────────────────────
 
-    _openActions(index) {
+    async _openActions(index) {
         const result = this._results[index];
         if (this._loading || !result?.actions || this._actionsFor)
             return;
         // Late file results must not replace the action list while it is open.
         this._cancelSearch();
-        this._actionsFor = {result, actions: result.actions(), savedText: this._entry.text};
+        const generation = this._generation;
+        let actions;
+        try {
+            actions = await result.actions();
+        } catch (e) {
+            Main.notifyError('Could not list the actions', e.message);
+            return;
+        }
+        // Typing or closing the bar in the meantime wins.
+        if (generation !== this._generation)
+            return;
+        this._actionsFor = {result, actions, savedText: this._entry.text};
         this._chip.text = 'Actions';
         this._enterHintLabel.text = 'Run';
         this._chip.visible = true;
@@ -577,7 +590,7 @@ class AskBar extends St.Widget {
                 return Clutter.EVENT_STOP;
             }
         }
-        switch (event.get_key_symbol()) {
+        switch (key) {
         case Clutter.KEY_Tab: {
             const fill = this._results[this._selected]?.fill;
             if (fill)

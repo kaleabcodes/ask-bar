@@ -151,7 +151,9 @@ function engineRow(settings) {
         let custom = [];
         try {
             custom = JSON.parse(settings.get_string('custom-web-shortcuts'));
-        } catch {}
+        } catch {
+            // Invalid JSON: offer the built-in shortcuts only.
+        }
         return mergeBangs(Array.isArray(custom) ? custom : []);
     };
     return comboRow(settings, 'default-search-engine', 'Search engine',

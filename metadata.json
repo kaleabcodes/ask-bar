@@ -1,7 +1,7 @@
 {
   "uuid": "ask-bar@kaleabcodes.dev",
   "name": "Ask Bar",
-  "description": "One shortcut to search everything: apps, windows, files and git projects, system actions, GNOME Settings and the web. Browse every app with /apps, pin favorites with Alt+Enter and discover features with /help. Press Alt+Space.",
+  "description": "Search apps, open windows, files, git projects, system actions, GNOME Settings and the web from one bar. Press Alt+Space to open it.\n\n* Type to search everything, or start with @ for files, / for actions and ! for web shortcuts\n* Press Alt+Enter for more actions, or to pin a favorite\n* Type /help for tips\n\nClipboard: Ask Bar writes a file's path to the clipboard when you choose \"Copy Path\". It never reads the clipboard.",
   "shell-version": [
     "48",
     "49",
@@ -9,5 +9,5 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.ask-bar",
   "url": "https://github.com/kaleabcodes/ask-bar",
-  "version-name": "1.3"
+  "version-name": "1.5"
 }

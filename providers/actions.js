@@ -10,6 +10,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EDITORS, TERMINALS, editorArgv, matchApp} from '../core/devApps.js';
 import {hostLabel, parseHead, parseRemoteUrl, remoteToWeb, webUrlFor} from '../core/gitRemote.js';
+import {readFile} from '../lib/async.js';
+import {openUri, showInFiles} from '../lib/launch.js';
 
 const ICON_SIZE = 32;
 
@@ -18,9 +20,7 @@ const ICON_SIZE = 32;
  */
 
 export class ActionsCatalog {
-    /** @param {string} extensionPath  for the bundled GitHub logo */
-    constructor(extensionPath) {
-        this._githubLogo = Gio.FileIcon.new(Gio.File.new_for_path(`${extensionPath}/icons/brands/gh-symbolic.svg`));
+    constructor() {
         this._appSystem = Shell.AppSystem.get_default();
         this._installed = null; // {editors, terminals}, rebuilt when apps change
         this._appSystem.connectObject('installed-changed', () => {
@@ -31,9 +31,9 @@ export class ActionsCatalog {
     /**
      * @param {string} path
      * @param {{isFolder: boolean}} options
-     * @returns {Result[]}
+     * @returns {Promise<Result[]>}
      */
-    forPath(path, {isFolder}) {
+    async forPath(path, {isFolder}) {
         const uri = Gio.File.new_for_path(path).get_uri();
         const folder = isFolder ? path : GLib.path_get_dirname(path);
         const {editors, terminals} = this._getInstalled();
@@ -41,7 +41,7 @@ export class ActionsCatalog {
 
         actions.push(action('open', isFolder ? 'Open in Files' : 'Open', 'Default app',
             symbolic(isFolder ? 'folder-open-symbolic' : 'document-open-symbolic'),
-            () => launchUri(uri)));
+            () => openUri(uri)));
 
         for (const {app, entry} of editors) {
             if (entry.filesOnly && isFolder)
@@ -55,12 +55,10 @@ export class ActionsCatalog {
                 () => app.create_icon_texture(ICON_SIZE), () => spawn(entry.argv(folder))));
         }
 
-        const web = repoWebUrl(path, isFolder);
+        const web = await repoWebUrl(path, isFolder);
         if (web) {
-            const icon = web.label === 'GitHub'
-                ? () => new St.Icon({gicon: this._githubLogo, icon_size: ICON_SIZE})
-                : symbolic('web-browser-symbolic');
-            actions.push(action('web', `Open on ${web.label}`, web.url, icon, () => launchUri(web.url)));
+            actions.push(action('web', `Open on ${web.label}`, web.url,
+                symbolic('web-browser-symbolic'), () => openUri(web.url)));
         }
 
         actions.push(action('copy-path', 'Copy Path', displayPath(path), symbolic('edit-copy-symbolic'),
@@ -154,16 +152,6 @@ function spawn(argv) {
     }
 }
 
-function launchUri(uri) {
-    Gio.AppInfo.launch_default_for_uri_async(uri, global.create_app_launch_context(0, -1), null, null);
-}
-
-function showInFiles(uri) {
-    Gio.DBus.session.call('org.freedesktop.FileManager1', '/org/freedesktop/FileManager1',
-        'org.freedesktop.FileManager1', 'ShowItems', new GLib.Variant('(ass)', [[uri], '']),
-        null, Gio.DBusCallFlags.NONE, -1, null, null);
-}
-
 function copy(text, message) {
     St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
     Main.osdWindowManager.showOne(Main.layoutManager.currentMonitor.index,
@@ -180,30 +168,21 @@ function displayPath(path) {
  * Reads .git/config and .git/HEAD of the nearest repository (small files,
  * read only when the action list opens).
  *
- * @returns {{label: string, url: string}|null}
+ * @returns {Promise<{label: string, url: string}|null>}
  */
-function repoWebUrl(path, isFolder) {
+async function repoWebUrl(path, isFolder) {
     const home = GLib.get_home_dir();
     for (let dir = isFolder ? path : GLib.path_get_dirname(path); dir.length > 1 && dir !== home;
         dir = GLib.path_get_dirname(dir)) {
         if (!GLib.file_test(`${dir}/.git`, GLib.FileTest.IS_DIR))
             continue;
-        const config = readSmall(`${dir}/.git/config`);
+        const config = await readFile(`${dir}/.git/config`);
         const remote = config && remoteToWeb(parseRemoteUrl(config) ?? '');
         if (!remote)
             return null;
-        const branch = parseHead(readSmall(`${dir}/.git/HEAD`) ?? '');
+        const branch = parseHead(await readFile(`${dir}/.git/HEAD`) ?? '');
         const relative = path === dir ? '' : path.slice(dir.length + 1);
         return {label: hostLabel(remote.host), url: webUrlFor(remote, branch, relative, isFolder)};
     }
     return null;
-}
-
-function readSmall(path) {
-    try {
-        const [ok, bytes] = GLib.file_get_contents(path);
-        return ok ? new TextDecoder().decode(bytes) : null;
-    } catch {
-        return null;
-    }
 }

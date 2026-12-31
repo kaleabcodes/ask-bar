@@ -104,13 +104,12 @@ export class DrivesProvider {
             const skip = SKIP.flatMap(name => ['-o', '-name', name]);
             await run(['find', root, '-xdev', '-mindepth', '1',
                 '(', '-name', '.*', ...skip, ')', '-prune', '-o', '-fprint', file], this._cancellable);
-            entry.builtAt = Date.now();
         } catch (e) {
             if (!isCancelled(e))
                 console.warn(`[ask-bar] couldn't list files on ${root}: ${e.message}`);
-            // find reports unreadable folders but still writes the rest.
-            entry.builtAt = Date.now();
         } finally {
+            // Also after an error: find skips unreadable folders and lists the rest.
+            entry.builtAt = Date.now();
             entry.building = false;
         }
     }
@@ -132,7 +131,7 @@ export class DrivesProvider {
                 kind: 'Drive',
                 score: UNMOUNTED_SCORE - i,
                 createIcon: () => new St.Icon({gicon: volume.get_icon(), icon_size: ICON_SIZE}),
-                activate: () => mount(volume),
+                activate: () => mountVolume(volume),
             }));
     }
 
@@ -150,7 +149,7 @@ function rootOf(mount) {
 }
 
 // Uses GNOME's own mount operation, so password prompts look native.
-function mount(volume) {
+function mountVolume(volume) {
     const operation = new ShellMountOperation.ShellMountOperation(volume);
     volume.mount(Gio.MountMountFlags.NONE, operation.mountOp, null, (_, res) => {
         try {

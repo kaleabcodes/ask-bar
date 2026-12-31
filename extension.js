@@ -24,13 +24,13 @@ const DEFAULT_FILE_RESULTS = 3;  // files added to a search without a prefix
 export default class AskBarExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._actions = new ActionsCatalog(this.path);
+        this._actions = new ActionsCatalog();
         this._learning = new LearningStore();
         this._apps = new AppsProvider(this._actions);
         this._windows = new WindowsProvider();
         this._drives = new DrivesProvider(this._settings);
         this._files = new FilesProvider(this._actions, this._drives);
-        this._web = new WebProvider(this._settings, this.path);
+        this._web = new WebProvider(this._settings);
         this._panels = new SettingsPanelsProvider();
         this._commands = new CommandsProvider({
             settings: this._settings,
@@ -76,18 +76,15 @@ export default class AskBarExtension extends Extension {
         this._bar.close();
         this._bar.destroy();
         this._bar = null;
-        for (const provider of this._providers())
-            provider.destroy();
-        this._apps = this._windows = this._files = this._web = this._commands = null;
-        this._actions = this._learning = this._drives = null;
-        this._favorites = this._panels = null;
+        this._apps.destroy();
+        this._panels.destroy();
+        this._files.destroy();
+        this._drives.destroy();
+        this._actions.destroy();
+        this._learning.destroy();
+        this._apps = this._panels = this._files = this._drives = this._actions = this._learning = null;
+        this._windows = this._web = this._commands = this._favorites = null;
         this._settings = null;
-    }
-
-    _providers() {
-        return [this._apps, this._windows, this._files, this._web, this._commands,
-            this._actions, this._learning, this._drives, this._favorites,
-            this._panels];
     }
 
     /**
@@ -97,7 +94,6 @@ export default class AskBarExtension extends Extension {
      */
     _search(parsed, cancellable) {
         const {mode, query} = parsed;
-        const limit = MAX_RESULTS;
         // Boosts results you've picked before for this query (see core/learning.js).
         const learn = results => {
             results = results.map(r => ({...r}));
@@ -108,7 +104,7 @@ export default class AskBarExtension extends Extension {
             }
             return results;
         };
-        const top = results => this._favorites.decorate(learn(results).sort((a, b) => b.score - a.score).slice(0, limit));
+        const top = results => this._favorites.decorate(learn(results).sort((a, b) => b.score - a.score).slice(0, MAX_RESULTS));
 
         switch (mode) {
         case MODES.APPS:
@@ -125,7 +121,7 @@ export default class AskBarExtension extends Extension {
             return query ? top(results) : this._favorites.decorate(results);
         }
         case MODES.WEB:
-            return this._web.search(query).slice(0, limit);
+            return this._web.search(query).slice(0, MAX_RESULTS);
         }
 
         // Default mode: every enabled source ranked together; the web search
@@ -136,7 +132,7 @@ export default class AskBarExtension extends Extension {
         }
         const {instant, pending, fallback} = this._candidates(query, cancellable);
         const rankWithFallback = results => this._favorites.decorate(
-            groupResults(rankResults(learn(results), fallback, limit)));
+            groupResults(rankResults(learn(results), fallback, MAX_RESULTS)));
 
         if (pending.length === 0)
             return rankWithFallback(instant);

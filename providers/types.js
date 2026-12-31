@@ -11,7 +11,7 @@
  * @property {(() => void)|null} activate   null for rows that only show information
  * @property {string} [activateLabel]       Enter hint, e.g. "Run"
  * @property {() => void} [altActivate]      Ctrl+Enter action, if any
- * @property {() => Result[]} [actions]     Alt+Enter action list (open in editor, …)
+ * @property {() => Result[] | Promise<Result[]>} [actions]  Alt+Enter action list
  * @property {string} [fill]                 Enter/Tab puts this text in the bar instead
  *                                           of closing (e.g. "!gh ")
  * @property {{id: string, title: string, isFolder?: boolean, isProject?: boolean}} [favorite]

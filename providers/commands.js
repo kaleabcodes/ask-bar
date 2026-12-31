@@ -1,4 +1,5 @@
-// System actions and user-defined commands. No clipboard reads or developer tools.
+// "/" commands: system actions and the user's own shell commands.
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -52,8 +53,6 @@ export class CommandsProvider {
             activateLabel: 'Run', activate: command.run ?? null,
         };
     }
-
-    destroy() {}
 }
 
 function systemCommands(openPreferences) {
@@ -128,13 +127,16 @@ function systemCommands(openPreferences) {
 
 // Your own commands from the settings: [{"name": "...", "command": "..."}].
 function customCommands(settings) {
-    let list = [];
+    let list;
     try {
         list = JSON.parse(settings.get_string('custom-commands'));
     } catch {
         return [];
     }
-    return (Array.isArray(list) ? list : []).filter(c => typeof c?.name === 'string' && typeof c?.command === 'string' && c.name && c.command).map(c => ({
+    if (!Array.isArray(list))
+        return [];
+    // A row being filled in the settings has no name or command yet.
+    return list.filter(c => c?.name && c?.command).map(c => ({
         name: c.name.toLowerCase().replace(/\s+/g, '-'),
         title: c.name,
         keywords: c.command,
@@ -152,8 +154,6 @@ async function runCustom({name, command}) {
         Main.notifyError(`Ask Bar: “${name}” failed`, e.message);
     }
 }
-
-// ── Helpers ──────────────────────────────────────────────────────────
 
 // Falls back to a generic icon when the theme lacks the named one.
 function commandIcon(name) {

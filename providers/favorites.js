@@ -21,7 +21,7 @@ export class FavoritesProvider {
             return {
                 ...result,
                 kind: pinned ? `Pinned · ${result.kind}` : result.kind,
-                actions: () => [{
+                actions: async () => [{
                     id: `favorite:${result.id}`,
                     title: pinned ? 'Unpin from Favorites' : 'Pin to Favorites',
                     subtitle: pinned ? 'Remove from the start of the bar' : 'Show at the start of the bar',
@@ -33,7 +33,7 @@ export class FavoritesProvider {
                         if (!this._settings.set_string('pinned-favorites', JSON.stringify(items)))
                             throw new Error('Favorites could not be saved');
                     },
-                }, ...(result.actions?.() ?? [])],
+                }, ...(await result.actions?.() ?? [])],
             };
         });
     }
@@ -47,6 +47,4 @@ export class FavoritesProvider {
         });
         return this.decorate(homeResults(favorites, frequent, apps, frequentCount));
     }
-
-    destroy() {}
 }

@@ -8,6 +8,12 @@ import {highlightMatch} from '../core/search.js';
 // Every row of these lists would repeat the same label.
 const QUIET_KINDS = ['System', 'Web'];
 
+function kindLabel({id, kind, running}) {
+    if (id.startsWith('app:'))
+        return running ? 'Running' : '';
+    return QUIET_KINDS.includes(kind) ? '' : kind;
+}
+
 export const ResultRow = GObject.registerClass(
 class ResultRow extends St.Button {
     constructor(result, {compact = false, wrapSubtitle = false, query = '', grid = false, small = false, topHit = false} = {}) {
@@ -52,7 +58,7 @@ class ResultRow extends St.Button {
         }
         box.add_child(text);
         if (!grid) {
-            const kind = topHit ? 'Top Hit' : result.id.startsWith('app:') ? (result.running ? 'Running' : '') : QUIET_KINDS.includes(result.kind) ? '' : result.kind;
+            const kind = topHit ? 'Top Hit' : kindLabel(result);
             box.add_child(new St.Label({text: kind, visible: Boolean(kind), style_class: 'ab-row-kind',
                 y_align: Clutter.ActorAlign.CENTER}));
         }

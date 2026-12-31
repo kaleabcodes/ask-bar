@@ -9,17 +9,17 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
     basename, displayFolder, isNoisePath, parseLocalsearch, parseRecentFiles, pathToUri, scorePath,
 } from '../core/files.js';
 import {isCancelled, readFile, run, sleep} from '../lib/async.js';
+import {openUri, showInFiles} from '../lib/launch.js';
 
-const DEBOUNCE_MS = 80;           // wait for a pause in typing before searching
-const INDEX_LIMIT = 80;           // fetch plenty; our ranking picks the best
-const RECENT_FILES = 10;         // shown for a bare @
-const PROJECT_SCAN_DEPTH = 6;    // folder levels below home
+const DEBOUNCE_MS = 80; // wait for a pause in typing before searching
+const INDEX_LIMIT = 80; // fetch plenty; our ranking picks the best
+const RECENT_FILES = 10; // shown for a bare @
+const PROJECT_SCAN_DEPTH = 6; // folder levels below home
 const PROJECT_SCAN_EVERY_MS = 10 * 60 * 1000;
 const ICON_SIZE = 32;
 // In the default search, only clear name matches are worth showing next to
@@ -87,12 +87,11 @@ export class FilesProvider {
             this._drives.search(query, cancellable),
         ]);
         const folderSet = new Set(folders);
-        const projects = this._projects;
-        const projectSet = new Set(projects);
+        const projectSet = new Set(this._projects);
 
         const seen = new Set();
         const results = [];
-        for (const path of [...projects, ...folders, ...files]) {
+        for (const path of [...this._projects, ...folders, ...files]) {
             if (seen.has(path))
                 continue;
             seen.add(path);
@@ -147,10 +146,10 @@ export class FilesProvider {
                 existing.push(path);
         }
         return existing.map((path, i) => this._result(path, 100 - i, {
-                isFolder: GLib.file_test(path, GLib.FileTest.IS_DIR),
-                isProject: false,
-                kind: 'Recent',
-            }));
+            isFolder: GLib.file_test(path, GLib.FileTest.IS_DIR),
+            isProject: false,
+            kind: 'Recent',
+        }));
     }
 
     // Finds git repositories under home, skipping hidden folders (except the
@@ -208,23 +207,4 @@ function iconFor(path, isFolder, isProject) {
         return Gio.content_type_get_icon('inode/directory');
     const [type] = Gio.content_type_guess(path, null);
     return Gio.content_type_get_icon(type);
-}
-
-function openUri(uri) {
-    Gio.AppInfo.launch_default_for_uri_async(uri, global.create_app_launch_context(0, -1), null, (_source, result) => {
-        try {
-            Gio.AppInfo.launch_default_for_uri_finish(result);
-        } catch (e) {
-            Main.notifyError('Could not open file', e.message);
-        }
-    });
-}
-
-// Opens the containing folder with the item selected (Files' D-Bus API).
-function showInFiles(uri) {
-    Gio.DBus.session.call(
-        'org.freedesktop.FileManager1', '/org/freedesktop/FileManager1',
-        'org.freedesktop.FileManager1', 'ShowItems',
-        new GLib.Variant('(ass)', [[uri], '']),
-        null, Gio.DBusCallFlags.NONE, -1, null, null);
 }

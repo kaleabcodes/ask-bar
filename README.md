@@ -13,7 +13,7 @@ bar. Press **Alt+Space** and start typing.
 [![GNOME Shell 48–50](https://img.shields.io/badge/GNOME%20Shell-48%20%7C%2049%20%7C%2050-4a86cf.svg?logo=gnome&logoColor=white)](https://www.gnome.org)
 [![Release](https://github.com/kaleabcodes/ask-bar/actions/workflows/release.yml/badge.svg)](https://github.com/kaleabcodes/ask-bar/actions/workflows/release.yml)
 
-![Searching apps](screenshots/apps.png)
+![Ask Bar open on the app grid](screenshots/apps.png)
 
 </div>
 
@@ -24,10 +24,9 @@ bar. Press **Alt+Space** and start typing.
   pinned them. Use the same menu to unpin
 - **Built-in help**: type `/help` to browse tips and examples, or
   `/help files` to find a topic. Enter or Tab fills in an example to try
-- **Apps and windows**: fuzzy search; the closest name comes first, then your
-  most-used apps. The bar opens on a grid with the
-  apps you use most, then all others;
-  start typing to search everything
+- **Apps and windows**: the bar opens on a grid with the apps you use most,
+  then all others. Start typing to search everything; the closest name comes
+  first
 - **Filters**: narrow a search to Apps, Files or Actions with a click or
   **Ctrl+1/2/3** (**Ctrl+0** for everything)
 - **Previews**: **Ctrl+Space** shows a text file or image without opening it
@@ -35,7 +34,7 @@ bar. Press **Alt+Space** and start typing.
   **git repositories** (which GNOME doesn't index), **other drives and USB
   sticks** while they're mounted, with the best matches in every search.
   Drives that aren't mounted are listed so one Enter mounts them
-- **Dark and light themes** in GNOME's neutral grays (Settings → General).
+- **Dark and light themes** in GNOME's neutral grays (Settings → General)
 - **Commands**: lock, suspend, dark mode, Night Light, Do Not Disturb,
   screenshot, and your own shell commands
 - **GNOME Settings panels**: type `wifi`, `bluetooth` or `displays` to open
@@ -48,8 +47,8 @@ bar. Press **Alt+Space** and start typing.
   minimize, maximize, keep on top or move a window to another workspace
 - **Learns what you pick**: results you choose often rank first for what
   you typed (stored only on your computer)
-- **Keyboard first** and **configurable**: every source, the look and the
-  shortcut can be changed in the settings
+- **Keyboard first**: everything works without the mouse, and you can change
+  the shortcut
 
 ## Usage
 
@@ -75,17 +74,24 @@ Press **Alt+Space**, type, then press **Enter**.
 | Tab | Complete a web shortcut or fill a help example |
 | Esc | Close |
 
-Favorites are saved locally and survive restarts and settings resets.
-If an app or
-custom command is removed, its pin stays available to unpin. File pins
-refer to their original path; if a file moves, unpin it and pin its new location.
-Pinned items remain visible even when their default search source is off.
-All pins are reachable by scrolling.
+Favorites are saved on your computer and kept when you reset the settings. If
+an app or command is removed, its pin stays so you can unpin it. File pins
+point to the original path, so pin a file again after moving it.
+
+## Screenshots
 
 <table>
 <tr>
-<td><img src="screenshots/commands.png" alt="Commands"></td>
-<td><img src="screenshots/files.png" alt="Finding a project"><br><img src="screenshots/web.png" alt="Web shortcut"></td>
+<td><img src="screenshots/search.png" alt="Searching apps, settings and actions"><br>Search everything</td>
+<td><img src="screenshots/files.png" alt="Finding a project with @"><br>Files and projects</td>
+</tr>
+<tr>
+<td><img src="screenshots/commands.png" alt="System actions"><br>System actions</td>
+<td><img src="screenshots/actions.png" alt="Actions for a project"><br>Alt+Enter actions</td>
+</tr>
+<tr>
+<td><img src="screenshots/web.png" alt="Web shortcuts"><br>Web shortcuts</td>
+<td><img src="screenshots/light.png" alt="Light theme"><br>Light theme</td>
 </tr>
 </table>
 
@@ -108,9 +114,7 @@ All pins are reachable by scrolling.
 `!so` Stack Overflow · `!w` Wikipedia · `!mdn` MDN · `!npm` npm ·
 `!pypi` PyPI · `!maps` Google Maps
 
-Add your own, or replace these, in the settings. Built-in shortcuts show
-each site's official logo, from [Simple Icons](https://simpleicons.org)
-(CC0); the logos remain trademarks of their owners.
+Add your own, or replace these, in the settings.
 
 </details>
 
@@ -147,7 +151,15 @@ curl -fsSL https://raw.githubusercontent.com/kaleabcodes/ask-bar/main/install.sh
 </details>
 
 > [!NOTE]
-> Coming soon to [extensions.gnome.org](https://extensions.gnome.org).
+> New versions are also submitted to
+> [extensions.gnome.org](https://extensions.gnome.org), where they appear once
+> reviewed.
+
+## Privacy
+
+Ask Bar has no telemetry. What you type stays on your computer until you
+choose a web search or open a page. It writes to the clipboard only when you
+choose **Copy Path**, and never reads it.
 
 ## Configuration
 
