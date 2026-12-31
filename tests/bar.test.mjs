@@ -4,12 +4,13 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {MODES, parse} from '../core/parse.js';
+import {isTile} from '../core/search.js';
 
 function controller(search) {
     const notifications = [];
     const context = {
-        MODES, parse, Promise, console,
-        St: {Widget: class {}, Icon: class {}, ThemeContext: {get_for_stage: () => ({scale_factor: 1})}},
+        MODES, parse, isTile, Promise, console,
+        St: {Widget: class {}, BoxLayout: class { add_child() {} }, Icon: class {}, Label: class { constructor(p) { Object.assign(this, p); } }, ThemeContext: {get_for_stage: () => ({scale_factor: 1})}},
         Gio: {Cancellable: class { cancel() {} }},
         GObject: {registerClass: cls => cls},
         Clutter: {EVENT_STOP: true, EVENT_PROPAGATE: false, KEY_Down: 1, KEY_Up: 2, KEY_1: 3, ModifierType: {CONTROL_MASK: 4, MOD1_MASK: 8}},
@@ -35,9 +36,9 @@ function controller(search) {
         _search: search, _generation: 0, _cancellable: null, _grab: {},
         _actionsFor: null, _results: [], _selected: 0, _userSelected: false,
         _rows: [], _list: {destroy_all_children() {}, add_child() {}},
-        _entry: {text: '@old'}, _modeIcon: {}, _chip: {}, _enterHintLabel: {},
+        _entry: {text: '@old'}, _chip: {}, _enterHintLabel: {},
         _enterHint: {}, _escapeHintLabel: {}, _actionsHint: {}, _contextHints: {},
-        _filter: MODES.ALL, _suggestions: false, _grid: false, _loading: false,
+        _filter: MODES.ALL, _lines: [], _loading: false,
         _preserveSelection: false, _gridColumns: 6,
         _filters: {}, _filterButtons: new Map(), _status: {show() {}, hide() {}},
         _previewButton: {},
@@ -111,7 +112,7 @@ test('layout leaves space below the bar on short monitors', () => {
     bar._placePanel();
     assert.equal(bar._panel.x, 160);
     assert.equal(bar._panel.y, 312);
-    assert.equal(bar._scroll.style, 'max-height: 112px;');
+    assert.equal(bar._scroll.style, 'max-height: 140px;');
 });
 
 test('empty states explain how to continue and do not advertise an Enter action', () => {
@@ -144,18 +145,39 @@ test('Enter hints follow the selected result and Escape goes back from actions',
     assert.equal(bar._enterHintLabel.text, 'Run');
 });
 
-test('the bar opens slim: an empty search lists nothing until you ask', () => {
-    let searches = 0;
-    const {bar} = controller(() => { searches++; return [{id: 'app:a', title: 'A', activate() {}}]; });
+test('results are grouped under section headings', () => {
+    const item = (id, section) => ({id, section, title: id, activate() {}});
+    const {bar} = controller(() => [item('app:a', 'Results'), item('cmd:b', 'Results'), item('web:c', 'Search the web')]);
     delete bar._setResults;
-    bar._entry.text = '';
+    const headings = [];
+    bar._list.add_child = child => child.text && headings.push(child.text);
+    bar._entry.text = 'a';
     bar._update();
-    assert.equal(searches, 0);
-    assert.equal(bar._scroll.visible, false);
-    assert.equal(bar._filters.visible, false);
-    bar._onKeyPress({get_key_symbol: () => 1, get_state: () => 0});
-    assert.equal(bar._results[0].id, 'app:a');
-    assert.equal(bar._scroll.visible, true);
+    assert.deepEqual(headings, ['Results', 'Search the web']);
+    assert.equal(bar._rows.length, 3, 'headings are not selectable rows');
+});
+
+test('apps stay a grid while searching, with files and web as rows below', () => {
+    const {bar} = controller();
+    delete bar._setResults;
+    const item = id => ({id, title: id, activate() {}});
+    const lines = () => JSON.stringify(bar._lines);
+    bar._gridColumns = 3;
+    bar._entry.text = '';
+    bar._setResults(['app:a', 'app:b', 'app:c', 'file:/d'].map(item), MODES.ALL);
+    assert.equal(lines(), '[[0,1,2],[3]]');
+    bar._entry.text = 'a';
+    bar._setResults(['app:a', 'app:b', 'cmd:c', 'app:d', 'file:/e', 'web:g:a'].map(item), MODES.ALL);
+    assert.equal(lines(), '[[0,1,2],[3],[4],[5]]');
+    bar._select(2);
+    bar._moveLine(1);
+    assert.equal(bar._selected, 3, 'a shorter line selects its last tile');
+    bar._moveLine(1);
+    bar._moveLine(1);
+    bar._moveLine(1);
+    assert.equal(bar._selected, 5, 'stays on the last line');
+    bar._setResults([], MODES.APPS);
+    assert.equal(bar._results[0].id, 'status:empty');
 });
 
 test('switching the filter from the action list keeps the original search', () => {
@@ -222,4 +244,16 @@ test('presses inside the panel reach its buttons; presses outside close the bar'
     assert.equal(bar.isOpen, true);
     assert.equal(bar.vfunc_button_press_event({get_coords: () => [50, 120]}), true);
     assert.equal(bar.isOpen, false);
+});
+
+test('files that arrive late take over from the web search, but not from an app', () => {
+    const item = id => ({id, title: id, activate() {}});
+    for (const [first, expected] of [['web:g:a', 'file:/a'], ['app:a', 'app:a']]) {
+        const {bar} = controller();
+        delete bar._setResults;
+        bar._setResults([item(first)], MODES.ALL);
+        bar._preserveSelection = true;
+        bar._setResults([item('file:/a'), item(first)], MODES.ALL);
+        assert.equal(bar._results[bar._selected].id, expected);
+    }
 });

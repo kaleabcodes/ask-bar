@@ -1,5 +1,5 @@
 // Installed applications, ranked by fuzzy match on name, generic name,
-// keywords and executable. With an empty query, shows the most used apps.
+// keywords and executable, or all of them by name for the app grid.
 
 import Shell from 'gi://Shell';
 
@@ -28,12 +28,6 @@ export class AppsProvider {
      * @returns {import('./types.js').Result[]}
      */
     search(query) {
-        if (!query) {
-            return Shell.AppUsage.get_default().get_most_used()
-                .filter(app => app.get_app_info()?.should_show())
-                .map((app, i) => this._result(app, 100 - i));
-        }
-
         const usageRank = new Map(Shell.AppUsage.get_default().get_most_used()
             .slice(0, USAGE_RANKS).map((app, i) => [app.get_id(), i]));
 

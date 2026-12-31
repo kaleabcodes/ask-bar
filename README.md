@@ -7,7 +7,7 @@
 **One shortcut to search everything on GNOME.**
 
 Apps, windows, files, projects, system actions and the web, from a single
-slim bar. Press **Alt+Space** and start typing.
+bar. Press **Alt+Space** and start typing.
 
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 [![GNOME Shell 48–50](https://img.shields.io/badge/GNOME%20Shell-48%20%7C%2049%20%7C%2050-4a86cf.svg?logo=gnome&logoColor=white)](https://www.gnome.org)
@@ -20,12 +20,13 @@ slim bar. Press **Alt+Space** and start typing.
 ## Features
 
 - **Pinned favorites**: pin apps, files, projects and commands with
-  **Alt+Enter**. Press **↓** in an empty bar to see them first, in the order
-  you pinned them. Use the same menu to unpin
+  **Alt+Enter**. They come first when the bar opens, in the order you
+  pinned them. Use the same menu to unpin
 - **Built-in help**: type `/help` to browse tips and examples, or
   `/help files` to find a topic. Enter or Tab fills in an example to try
 - **Apps and windows**: fuzzy search; the closest name comes first, then your
-  most-used apps. Type `/apps` or press **Ctrl+1** for a grid of every app
+  most-used apps. The bar opens on a grid of every app;
+  start typing to search everything
 - **Filters**: narrow a search to Apps, Files or Actions with a click or
   **Ctrl+1/2/3** (**Ctrl+0** for everything)
 - **Previews**: **Ctrl+Space** shows a text file or image without opening it
@@ -63,7 +64,7 @@ Press **Alt+Space**, type, then press **Enter**.
 
 | Key | Does |
 | --- | --- |
-| ↑ ↓ | Move the selection (↓ in an empty bar shows favorites and frequent apps) |
+| ↑ ↓ | Move the selection |
 | Ctrl+0 / 1 / 2 / 3 | Filter: All, Apps, Files, Actions |
 | Ctrl+Space | Preview a file |
 | Enter | Open or run |
@@ -79,7 +80,7 @@ refer to their original path; if a file moves, unpin it and pin its new location
 Pinned items remain visible even when their default search source is off.
 All pins are reachable by scrolling, including when they exceed the maximum
 search results setting. With **Remember last search** enabled, clear the
-search and press ↓ to see your favorites.
+search to see your favorites.
 
 <table>
 <tr>

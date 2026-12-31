@@ -2,9 +2,11 @@
 
 ## 1.5 (unreleased)
 
-- New look: a slim search bar that grows only when there are results, compact
-  rows with the matched text in bold, and a neutral style in dark and light.
-- Browse every app in a grid with `/apps` or Ctrl+1.
+- New look in GNOME's neutral colors, dark and light: app, settings and
+  command matches as big icons, files and windows as single-line rows.
+- Larger by default: a 760 px panel, bigger text, rows and app icons.
+- The bar opens on a grid of your pins and every app; typing searches
+  everything. `/apps` or Ctrl+1 searches only apps.
 - Filters for All, Apps, Files and Actions (click, or Ctrl+0 to Ctrl+3).
 - Preview text files, images and file details with Ctrl+Space.
 - Better ranking: exact and leading app-name matches come first, dependency

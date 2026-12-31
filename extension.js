@@ -4,7 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {MODES} from './core/parse.js';
-import {rankResults} from './core/search.js';
+import {groupResults, rankResults} from './core/search.js';
 import {ActionsCatalog} from './providers/actions.js';
 import {AppsProvider} from './providers/apps.js';
 import {CommandsProvider} from './providers/commands.js';
@@ -128,11 +128,14 @@ export default class AskBarExtension extends Extension {
         // Default mode: every enabled source ranked together; the web search
         // fallback always stays last.
         if (!query) {
-            const apps = this._settings.get_boolean('search-apps') ? this._apps.search('') : [];
-            return [...this._favorites.home(apps, limit), helpEntry()];
+            // Pins first, then every app: the bar shows them as a grid.
+            const apps = this._settings.get_boolean('search-apps') ? this._apps.browse() : [];
+            const home = this._favorites.home(apps);
+            return home.length ? home : [helpEntry()];
         }
         const {instant, pending, fallback} = this._candidates(query, cancellable);
-        const rankWithFallback = results => this._favorites.decorate(rankResults(learn(results), fallback, limit));
+        const rankWithFallback = results => this._favorites.decorate(
+            groupResults(rankResults(learn(results), fallback, limit)));
 
         if (pending.length === 0)
             return rankWithFallback(instant);

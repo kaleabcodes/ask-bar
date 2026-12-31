@@ -11,7 +11,7 @@ export function helpResults(query) {
     const results = searchHelp(query);
     return results.length ? results.map(row) : [row({
         id: 'help:empty', title: 'No matching help topics',
-        subtitle: 'Try files, favorites, keyboard or JSON · Enter to browse all', fill: '/help ', score: 0,
+        subtitle: 'Try files, favorites, keyboard or windows · Enter to browse all', fill: '/help ', score: 0,
     })];
 }
 

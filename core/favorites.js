@@ -25,8 +25,8 @@ export function toggleFavorite(favorites, item) {
         ? favorites.filter(f => f.id !== item.id) : [...favorites, item]));
 }
 
-// Every pin remains reachable, even when there are more pins than max-results.
-export function homeResults(favorites, frequent, limit) {
+// The empty bar: your pins in order, then the apps that aren't pinned.
+export function homeResults(favorites, apps) {
     const ids = new Set(favorites.map(r => r.id));
-    return [...favorites, ...frequent.filter(r => !ids.has(r.id)).slice(0, Math.max(0, limit - favorites.length))];
+    return [...favorites, ...apps.filter(r => !ids.has(r.id))];
 }

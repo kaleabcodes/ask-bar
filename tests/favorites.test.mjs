@@ -21,12 +21,11 @@ test('favorites discard corrupt entries, duplicates and transient or sensitive d
     assert.deepEqual(normalizeFavorites(JSON.stringify(items)), [{id: 'cmd:json', title: 'JSON'}]);
 });
 
-test('home shows all pins first, excludes duplicates and fills remaining slots', () => {
+test('home shows all pins first, then every other app once', () => {
     const pins = [{id: 'app:a'}, {id: 'file:/b'}];
     const frequent = [{id: 'app:a'}, {id: 'app:c'}, {id: 'app:d'}];
-    assert.deepEqual(homeResults(pins, frequent, 3), [...pins, frequent[1]]);
-    assert.deepEqual(homeResults(pins, frequent, 1), pins);
-    assert.deepEqual(homeResults([], frequent, 2), frequent.slice(0, 2));
+    assert.deepEqual(homeResults(pins, frequent), [...pins, frequent[1], frequent[2]]);
+    assert.deepEqual(homeResults([], frequent), frequent);
 });
 
 test('custom command references retain punctuation and non-ASCII names', () => {

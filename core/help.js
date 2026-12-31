@@ -8,7 +8,7 @@ export const HELP_TOPICS = [
     ['commands', '/ — System actions', 'Browse system actions and your custom commands', '/', 'lock suspend logout restart shutdown dark nightlight dnd screenshot'],
     ['web', '! — Web shortcuts', 'Try !gh ask-bar; Tab completes a shortcut', '!gh ask-bar', 'browser google youtube search websites'],
     ['favorites', 'Pin your favorites — Alt+Enter',
-        'Select an app, file, project or command, then choose Pin to Favorites. Clear the search and press Down to see your pins; use Alt+Enter again to unpin.',
+        'Select an app, file, project or command, then choose Pin to Favorites. They come first when the bar opens; use Alt+Enter again to unpin.',
         undefined, 'star save home unpin remove'],
     ['actions', 'More actions — Alt+Enter', 'Open in an editor or terminal, copy a path; Esc returns', undefined, 'keyboard shortcuts github gitlab'],
     ['windows', 'Window actions — Alt+Enter',

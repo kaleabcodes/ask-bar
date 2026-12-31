@@ -111,13 +111,13 @@
     <!-- Appearance -->
     <key name="panel-width" type="i">
       <range min="480" max="1200"/>
-      <default>640</default>
+      <default>760</default>
       <summary>Width</summary>
       <description>Width of the bar in pixels.</description>
     </key>
     <key name="panel-position" type="i">
       <range min="5" max="50"/>
-      <default>25</default>
+      <default>20</default>
       <summary>Vertical position</summary>
       <description>Distance of the bar from the top of the screen, in percent of its height.</description>
     </key>

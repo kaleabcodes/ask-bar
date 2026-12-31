@@ -34,6 +34,27 @@ export function rankResults(results, fallback, limit) {
     return [...matches, ...fallback].slice(0, limit);
 }
 
+// Short names with a telling icon show as grid tiles; files, windows and web
+// searches need their path or full title, so they show as rows.
+export function isTile({id}) {
+    return /^(app|settings|cmd):/.test(id);
+}
+
+/**
+ * Splits ranked default-mode results into a grid group and a row group, the
+ * one with the best match first, and the web search last.
+ */
+export function groupResults(results) {
+    const web = results.filter(r => r.id.startsWith('web:'));
+    const tiles = results.filter(isTile);
+    const rows = results.filter(r => !isTile(r) && !r.id.startsWith('web:'));
+    const inSection = (list, section) => list.map(r => ({...r, section}));
+    const tilesFirst = tiles[0] && tiles[0] === results[0];
+    const grid = inSection(tiles, tilesFirst ? undefined : 'Apps and actions');
+    const list = inSection(rows, tilesFirst ? 'Files and windows' : 'Best matches');
+    return [...(tilesFirst ? [...grid, ...list] : [...list, ...grid]), ...inSection(web, 'Search the web')];
+}
+
 export function highlightMatch(text, query) {
     const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;

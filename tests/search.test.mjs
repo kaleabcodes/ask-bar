@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {appScore, fieldScore, highlightMatch, rankResults} from '../core/search.js';
+import {appScore, fieldScore, groupResults, highlightMatch, rankResults} from '../core/search.js';
 
 const ids = results => results.map(r => r.id);
 
@@ -39,4 +39,12 @@ test('highlight: marks the match and escapes markup', () => {
     assert.equal(highlightMatch('A <b> & C', 'c'), 'A &lt;b&gt; &amp; <b>C</b>');
     assert.equal(highlightMatch('Files', ''), 'Files');
     assert.equal(highlightMatch('Files', 'xyz'), 'Files');
+});
+
+test('groups: the kind with the best match comes first and the web search last', () => {
+    const list = names => names.map(id => ({id}));
+    assert.deepEqual(ids(groupResults(list(['app:a', 'file:/b', 'cmd:c', 'web:g:x']))),
+        ['app:a', 'cmd:c', 'file:/b', 'web:g:x']);
+    assert.deepEqual(ids(groupResults(list(['file:/b', 'app:a', 'web:g:x']))), ['file:/b', 'app:a', 'web:g:x']);
+    assert.equal(groupResults(list(['app:a']))[0].section, undefined);
 });

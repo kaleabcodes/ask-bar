@@ -16,6 +16,7 @@
  *                                           of closing (e.g. "!gh ")
  * @property {{id: string, title: string, isFolder?: boolean, isProject?: boolean}} [favorite]
  *                                           stable reference saved when pinned
+ * @property {string} [section]              heading shown above the first result that has it
  * @property {boolean} [keepOpen]             run an action, then refresh without closing
  */
 

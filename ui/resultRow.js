@@ -15,22 +15,26 @@ class ResultRow extends St.Button {
         });
         const box = new St.BoxLayout({style_class: grid ? 'ab-tile-box' : 'ab-row-box',
             orientation: grid ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
-            x_expand: true});
+            x_expand: true, y_expand: grid,
+            y_align: grid ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL});
         const icon = result.createIcon();
         if ('icon_size' in icon)
-            icon.icon_size = grid ? 40 : result.id.startsWith('app:') ? 24 : 20;
+            icon.icon_size = result.id.startsWith('app:') ? (grid ? 64 : 32) : (grid ? 44 : 24);
         // A fixed-width slot keeps titles aligned whatever the icon size.
-        box.add_child(new St.Bin({child: icon, style_class: grid ? '' : 'ab-row-icon',
+        box.add_child(new St.Bin({child: icon, style_class: grid ? 'ab-tile-icon' : 'ab-row-icon',
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
-        const text = new St.BoxLayout({style_class: 'ab-row-text',
-            orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        const text = new St.BoxLayout({style_class: grid ? 'ab-tile-text' : wrapSubtitle ? 'ab-row-text-stacked' : 'ab-row-text',
+            orientation: wrapSubtitle || grid ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         const title = new St.Label({style_class: grid ? 'ab-tile-title' : 'ab-row-title'});
         title.clutter_text.single_line_mode = true;
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         title.clutter_text.set_markup(highlightMatch(result.title, query));
         text.add_child(title);
-        if (result.subtitle && !compact && !grid) {
-            const subtitle = new St.Label({text: result.subtitle, style_class: 'ab-row-subtitle'});
+        // Tiles only need it to tell apart apps with the same name.
+        if (result.subtitle && !compact && (!grid || result.id.startsWith('app:'))) {
+            const subtitle = new St.Label({text: result.subtitle, style_class: grid ? 'ab-tile-subtitle' : 'ab-row-subtitle',
+                y_align: Clutter.ActorAlign.CENTER});
             subtitle.clutter_text.single_line_mode = !wrapSubtitle;
             subtitle.clutter_text.ellipsize = wrapSubtitle ? Pango.EllipsizeMode.NONE : Pango.EllipsizeMode.END;
             subtitle.clutter_text.line_wrap = wrapSubtitle;
