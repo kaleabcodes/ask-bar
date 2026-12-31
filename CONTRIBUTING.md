@@ -32,10 +32,10 @@ dbus-run-session gnome-shell --devkit
 
 | Folder | Purpose |
 | --- | --- |
-| `core/` | Pure JavaScript with no GNOME imports: prefix parsing, fuzzy ranking, calculator, file ranking, developer tools, web shortcuts. Covered by `tests/`. |
-| `providers/` | One search source per file (apps, windows, files, commands, web, calculator), all returning the same result shape (`providers/types.js`) |
-| `ui/` | The bar overlay and result rows |
-| `lib/` | Non-blocking helpers for commands, files, randomness and the clipboard |
+| `core/` | Pure JavaScript with no GNOME imports: prefix parsing, fuzzy matching, result and file ranking, web shortcuts. Covered by `tests/`. |
+| `providers/` | One search source per file (apps, windows, files, commands, web), all returning the same result shape (`providers/types.js`) |
+| `ui/` | The bar overlay, result rows and file preview |
+| `lib/` | Non-blocking helpers for commands and files |
 | `extension.js` | Wires providers to the bar and the keyboard shortcut |
 | `prefs.js` | The settings window |
 

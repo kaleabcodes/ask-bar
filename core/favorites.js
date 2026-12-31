@@ -8,7 +8,7 @@ export function normalizeFavorites(text) {
         const seen = new Set();
         return data.filter(item => {
             if (!item || typeof item.id !== 'string' || typeof item.title !== 'string' ||
-                !/^(app:.+|cmd:.+|file:\/.*)$/.test(item.id) || seen.has(item.id))
+                !/^(app:.+|cmd:.+|settings:.+|file:\/.*)$/.test(item.id) || seen.has(item.id))
                 return false;
             seen.add(item.id);
             return true;

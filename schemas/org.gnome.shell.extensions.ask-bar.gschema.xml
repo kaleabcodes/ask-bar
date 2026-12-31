@@ -41,16 +41,6 @@
       <summary>Search open windows</summary>
       <description>Include open windows in the default search.</description>
     </key>
-    <key name="search-calculator" type="b">
-      <default>true</default>
-      <summary>Calculator</summary>
-      <description>Answer math expressions and unit conversions in the default search.</description>
-    </key>
-    <key name="search-currency" type="b">
-      <default>true</default>
-      <summary>Convert currencies</summary>
-      <description>Convert currencies ("$20 in eur") with daily exchange rates fetched from open.er-api.com and cached for 12 hours.</description>
-    </key>
     <key name="search-settings" type="b">
       <default>true</default>
       <summary>Search GNOME Settings panels</summary>
@@ -81,25 +71,6 @@
       <default>'g'</default>
       <summary>Default search engine</summary>
       <description>Key of the web shortcut used for the web search fallback (e.g. g, ddg).</description>
-    </key>
-
-    <key name="ask-ai-apps" type="b">
-      <default>true</default>
-      <summary>Ask AI apps</summary>
-      <description>Offer "Ask Claude" / "Ask ChatGPT" for installed AI desktop apps.</description>
-    </key>
-
-    <!-- Clipboard history (/clip); kept in memory only -->
-    <key name="clipboard-history" type="b">
-      <default>true</default>
-      <summary>Clipboard history</summary>
-      <description>Remember text you copy for the /clip search. Kept in memory only and cleared on logout.</description>
-    </key>
-    <key name="clipboard-history-size" type="i">
-      <range min="5" max="200"/>
-      <default>50</default>
-      <summary>Clipboard history size</summary>
-      <description>How many copied texts to remember.</description>
     </key>
 
     <key name="learn-choices" type="b">
@@ -140,13 +111,13 @@
     <!-- Appearance -->
     <key name="panel-width" type="i">
       <range min="480" max="1200"/>
-      <default>680</default>
+      <default>640</default>
       <summary>Width</summary>
       <description>Width of the bar in pixels.</description>
     </key>
     <key name="panel-position" type="i">
       <range min="5" max="50"/>
-      <default>18</default>
+      <default>25</default>
       <summary>Vertical position</summary>
       <description>Distance of the bar from the top of the screen, in percent of its height.</description>
     </key>

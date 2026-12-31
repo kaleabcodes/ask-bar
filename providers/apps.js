@@ -3,7 +3,7 @@
 
 import Shell from 'gi://Shell';
 
-import {bestScore} from '../core/fuzzy.js';
+import {appScore} from '../core/search.js';
 
 const RUNNING_BONUS = 15;
 // Frequently used apps win ties: the most used gets this bonus, fading
@@ -39,7 +39,7 @@ export class AppsProvider {
 
         const results = [];
         for (const {app, fields} of this._getEntries()) {
-            let score = bestScore(query, fields);
+            let score = appScore(query, fields);
             if (score === null)
                 continue;
             if (app.state === Shell.AppState.RUNNING)
@@ -55,6 +55,11 @@ export class AppsProvider {
     resolveFavorite(id) {
         const app = this._appSystem.lookup_app(id.slice(4));
         return app ? this._result(app, 0) : null;
+    }
+
+    browse() {
+        return this._getEntries().map(({app}) => this._result(app, 0))
+            .sort((a, b) => a.title.localeCompare(b.title));
     }
 
     _getEntries() {
@@ -87,6 +92,7 @@ export class AppsProvider {
             title: app.get_name(),
             subtitle: info?.get_description() || info?.get_generic_name() || '',
             kind: app.state === Shell.AppState.RUNNING ? 'Running' : 'Application',
+            running: app.state === Shell.AppState.RUNNING,
             score,
             createIcon: () => app.create_icon_texture(ICON_SIZE),
             activate: () => app.activate(),

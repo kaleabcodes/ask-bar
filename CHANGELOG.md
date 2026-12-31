@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5 (unreleased)
+
+- New look: a slim search bar that grows only when there are results, compact
+  rows with the matched text in bold, and a neutral style in dark and light.
+- Browse every app in a grid with `/apps` or Ctrl+1.
+- Filters for All, Apps, Files and Actions (click, or Ctrl+0 to Ctrl+3).
+- Preview text files, images and file details with Ctrl+Space.
+- Better ranking: exact and leading app-name matches come first, dependency
+  folders stay out of the default search, letters scattered across keywords no
+  longer count as a match, and a web search only takes a free slot.
+- GNOME Settings panels can be pinned, and an exact app name no longer hides
+  that app's open windows.
+- Removed, to keep Ask Bar focused on search: the calculator and conversions
+  (`=`), developer tools (`/json`, `/uuid`…), emoji search (`:`), clipboard
+  history (`/clip`), "Ask Claude" / "Ask ChatGPT" and `/rank`.
+
 ## 1.4
 
 - Calculator: percentages (`20% of 80`, `80 + 20%`), hex, binary and octal

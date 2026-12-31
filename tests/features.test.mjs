@@ -36,7 +36,7 @@ test('learning: unstable ids are not learned', () => {
     assert.equal(isLearnable('window:123'), false);
     assert.equal(isLearnable('web:g:x'), false);
     assert.equal(isLearnable('file:/home/a'), true);
-    assert.deepEqual(recordChoice({}, 'x', 'calc:result', 0), {});
+    assert.deepEqual(recordChoice({}, 'x', 'window:1', 0), {});
     assert.equal(normalizeQuery('  Foo   Bar '), 'foo bar');
 });
 

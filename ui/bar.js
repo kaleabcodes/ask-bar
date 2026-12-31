@@ -15,20 +15,18 @@ import {bestScore} from '../core/fuzzy.js';
 import {MODES, parse} from '../core/parse.js';
 import {isCancelled} from '../lib/async.js';
 import {ResultRow} from './resultRow.js';
+import {FilePreview} from './preview.js';
 
 const ANIMATION_MS = 120;
-const HINT = 'Search apps, files, commands…';
+const HINT = 'Search';
 
 const MODE_INFO = {
+    [MODES.APPS]: {icon: 'view-app-grid-symbolic', chip: 'Apps'},
     [MODES.ALL]: {icon: 'system-search-symbolic', chip: null},
     [MODES.FILES]: {icon: 'folder-symbolic', chip: 'Files'},
     [MODES.COMMANDS]: {icon: 'utilities-terminal-symbolic', chip: 'Commands'},
-    [MODES.MATH]: {icon: 'accessories-calculator-symbolic', chip: 'Math', enter: 'Copy'},
     [MODES.WEB]: {icon: 'web-browser-symbolic', chip: 'Web'},
-    [MODES.AI]: {icon: 'starred-symbolic', chip: 'Ask AI'},
     [MODES.HELP]: {icon: 'help-browser-symbolic', chip: 'Help'},
-    [MODES.EMOJI]: {icon: 'face-smile-symbolic', chip: 'Emoji', enter: 'Copy'},
-    [MODES.CLIPBOARD]: {icon: 'edit-paste-symbolic', chip: 'Clipboard', enter: 'Copy'},
 };
 
 export const AskBar = GObject.registerClass(
@@ -60,6 +58,11 @@ class AskBar extends St.Widget {
         this._onOpen = onOpen;
         this._onActivated = onActivated;
         this._lastQuery = '';
+        this._filter = MODES.ALL;
+        this._suggestions = false;
+        this._grid = false;
+        this._loading = false;
+        this._preserveSelection = false;
         // While the Alt+Enter action list is shown: {result, actions, savedText}.
         this._actionsFor = null;
         this._grab = null;
@@ -92,7 +95,24 @@ class AskBar extends St.Widget {
         inputRow.add_child(this._modeIcon);
         inputRow.add_child(this._chip);
         inputRow.add_child(this._entry);
+        const browse = new St.Button({style_class: 'ab-browse', can_focus: false,
+            accessible_name: 'Browse applications (Ctrl+1)',
+            child: new St.Icon({icon_name: 'view-app-grid-symbolic', icon_size: 18})});
+        browse.connect('clicked', () => this._setFilter(MODES.APPS));
+        inputRow.add_child(browse);
         this._panel.add_child(inputRow);
+        this._filters = new St.BoxLayout({style_class: 'ab-filters', visible: false});
+        this._filterButtons = new Map();
+        for (const [mode, label] of [[MODES.ALL, 'All'], [MODES.APPS, 'Apps'], [MODES.FILES, 'Files'], [MODES.COMMANDS, 'Actions']]) {
+            const button = new St.Button({label, style_class: 'ab-filter', can_focus: false,
+                accessible_name: `Search ${label}`});
+            button.connect('clicked', () => this._setFilter(mode));
+            this._filterButtons.set(mode, button);
+            this._filters.add_child(button);
+        }
+        this._panel.add_child(this._filters);
+        this._status = new St.Label({style_class: 'ab-status', visible: false});
+        this._panel.add_child(this._status);
 
         this._list = new St.BoxLayout({style_class: 'ab-results', orientation: Clutter.Orientation.VERTICAL});
         this._scroll = new St.ScrollView({
@@ -105,7 +125,6 @@ class AskBar extends St.Widget {
         this._panel.add_child(this._scroll);
 
         const footer = new St.BoxLayout({style_class: 'ab-footer-primary'});
-        addHint(footer, '↑↓', 'Navigate');
         this._enterHint = new St.BoxLayout();
         this._enterHintLabel = addHint(this._enterHint, 'Enter', 'Open');
         footer.add_child(this._enterHint);
@@ -113,15 +132,18 @@ class AskBar extends St.Widget {
         const contextHints = new St.BoxLayout({
             style_class: 'ab-context-hints', x_expand: true, x_align: Clutter.ActorAlign.END,
         });
-        // Shown when the selected result has a Ctrl+Enter action.
-        this._altHint = new St.BoxLayout({visible: false});
-        this._altHintLabel = addHint(this._altHint, 'Ctrl+Enter', '');
-        contextHints.add_child(this._altHint);
         // Shown when the selected result has an Alt+Enter action list.
-        this._actionsHint = new St.BoxLayout({visible: false});
-        addHint(this._actionsHint, 'Alt+Enter', 'Actions');
+        this._actionsHint = new St.Button({visible: false, label: 'Actions  ·  Alt+↵',
+            style_class: 'ab-footer-button', can_focus: false, accessible_name: 'Actions for selected result'});
+        this._actionsHint.connect('clicked', () => this._openActions(this._selected));
         contextHints.add_child(this._actionsHint);
-        // Shown when Tab completes the selected result (e.g. "!gh ").
+        // Shown when the selected result is a file.
+        this._previewButton = new St.Button({label: 'Preview', style_class: 'ab-footer-button',
+            visible: false, can_focus: false, accessible_name: 'Preview file (Ctrl+Space)'});
+        this._previewButton.connect('clicked', () => this._togglePreview());
+        contextHints.insert_child_at_index(this._previewButton, 0);
+        this._preview = new FilePreview();
+        this._panel.add_child(this._preview);
         this._contextHints = contextHints;
         this._footer = new St.BoxLayout({style_class: 'ab-footer'});
         this._footer.add_child(footer);
@@ -153,6 +175,8 @@ class AskBar extends St.Widget {
         this._applyAppearance();
         this._placePanel();
         this._onOpen();
+        this._filter = MODES.ALL;
+        this._suggestions = false;
         const remember = this._settings.get_boolean('remember-query');
         this._entry.text = remember ? this._lastQuery : '';
         this._update();
@@ -187,7 +211,7 @@ class AskBar extends St.Widget {
         toggle(this, 'ab-light', light);
         toggle(this._panel, 'ab-light', light);
         toggle(this._panel, 'ab-compact', this._settings.get_boolean('compact-mode'));
-        this._footer.visible = this._settings.get_boolean('show-footer');
+        this._footer.visible = false;
     }
 
     close() {
@@ -199,6 +223,7 @@ class AskBar extends St.Widget {
         this._actionsFor = null;
         this._entry.hint_text = HINT;
         this._cancelSearch();
+        this._preview.close();
         this.hide();
         this._setResults([], null);
     }
@@ -214,10 +239,12 @@ class AskBar extends St.Widget {
         const width = Math.min(this._settings.get_int('panel-width') * scale, area.width * 0.9);
         const y = Math.round(area.y + area.height * this._settings.get_int('panel-position') / 100);
         // Leave room for the input, footer and panel padding.
-        const chrome = (this._footer.visible ? 160 : 100) * scale;
-        const maxHeight = Math.max(0, Math.min(460 * scale, area.y + area.height - y - 24 * scale - chrome));
+        const chrome = 152 * scale;
+        const maxHeight = Math.max(0, Math.min(352 * scale, area.y + area.height - y - 24 * scale - chrome));
         this._scroll.set_style(`max-height: ${Math.floor(maxHeight / scale)}px;`);
         this._panel.width = width;
+        this._gridColumns = Math.max(3, Math.min(6, Math.floor(width / scale / 100)));
+        this._preview.setMaxHeight(Math.max(80, Math.floor((area.y + area.height - y) / scale) - 170));
         this._panel.set_pivot_point(0.5, 0);
         this._panel.set_position(
             Math.round(area.x + (area.width - width) / 2), y);
@@ -225,11 +252,13 @@ class AskBar extends St.Widget {
 
     _update() {
         this._userSelected = false;
+        this._preserveSelection = false;
+        this._closePreview();
         if (this._actionsFor) {
             this._showActions();
             return;
         }
-        const parsed = parse(this._entry.text);
+        const parsed = this._parsed();
         const info = MODE_INFO[parsed.mode];
         this._modeIcon.icon_name = info.icon;
         this._chip.visible = info.chip !== null;
@@ -237,6 +266,11 @@ class AskBar extends St.Widget {
         this._enterHintLabel.text = info.enter ?? 'Open';
 
         this._cancelSearch();
+        this._grid = parsed.mode === MODES.APPS && !parsed.query;
+        if (!parsed.query && parsed.mode === MODES.ALL && !this._suggestions) {
+            this._setResults([], null);
+            return;
+        }
         const generation = this._generation;
         this._cancellable = new Gio.Cancellable();
         let results;
@@ -251,6 +285,7 @@ class AskBar extends St.Widget {
         if (results?.more instanceof Promise) {
             // Instant results now; the complete list replaces them when ready.
             this._setResults(results.results, parsed.mode);
+            this._preserveSelection = true;
             results.more.then(full => {
                 if (generation === this._generation)
                     this._setResults(full, parsed.mode);
@@ -265,8 +300,15 @@ class AskBar extends St.Widget {
             return;
         }
 
-        // Previous matches belong to another query and must not be activated.
-        this._setResults([searchingRow(info.icon)], parsed.mode);
+        // Keep the layout stable while loading, but disable stale results.
+        if (this._resultsMode !== parsed.mode || this._results.length === 0)
+            this._setResults([searchingRow(info.icon)], parsed.mode);
+        this._loading = true;
+        this._status.text = 'Searching…';
+        this._status.show();
+        this._enterHint.visible = this._contextHints.visible = false;
+        for (const row of this._rows)
+            row.reactive = false;
         results.then(found => {
             if (generation === this._generation)
                 this._setResults(found, parsed.mode);
@@ -277,51 +319,140 @@ class AskBar extends St.Widget {
     }
 
     _cancelSearch() {
+        this._loading = false;
         ++this._generation;
         this._cancellable?.cancel();
         this._cancellable = null;
     }
 
+    _parsed() {
+        const parsed = parse(this._entry.text);
+        return parsed.mode === MODES.ALL && this._filter !== MODES.ALL
+            ? {...parsed, mode: this._filter, prefix: `${this._filter}:`} : parsed;
+    }
+
+    _setFilter(mode) {
+        // In the action list the entry holds the action filter, not the search.
+        const {query} = parse(this._actionsFor?.savedText ?? this._entry.text);
+        this._actionsFor = null;
+        this._filter = mode;
+        this._suggestions = true;
+        this._entry.hint_text = HINT;
+        if (this._entry.text === query)
+            this._update();
+        else
+            this._entry.text = query; // runs _update
+        this._entry.grab_key_focus();
+        this._entry.clutter_text.set_cursor_position(-1);
+    }
+
     _setResults(results, mode) {
+        this._loading = false;
         if (mode !== null && results.length === 0)
             results = [emptyRow(mode)];
+        const selectedId = this._userSelected || this._preserveSelection
+            ? this._results[this._selected]?.id : null;
         this._resultsMode = mode;
-        // When results update (e.g. file matches arrive), keep a selection you
-        // moved yourself; otherwise select the new best result.
-        const selectedId = this._userSelected ? this._results[this._selected]?.id : null;
         this._results = results;
         this._list.destroy_all_children();
-        // Help descriptions are the instructions, including in compact mode.
-        const compact = mode !== MODES.HELP && this._settings.get_boolean('compact-mode');
+        this._filters.visible = mode !== null && mode !== 'actions';
+        this._footer.visible = mode !== null && this._settings.get_boolean('show-footer');
+        this._status.hide();
+        for (const [filter, button] of this._filterButtons) {
+            if (filter === mode)
+                button.add_style_pseudo_class('checked');
+            else
+                button.remove_style_pseudo_class('checked');
+        }
+        const query = parse(this._entry.text).query;
+        this._grid = mode === MODES.APPS && !query;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const columns = this._gridColumns;
+        const names = new Map();
+        for (const result of results)
+            names.set(result.title, (names.get(result.title) ?? 0) + 1);
+        let gridRow;
         this._rows = results.map((result, index) => {
-            const row = new ResultRow(result, {compact: compact && !result.id.startsWith('status:'),
-                wrapSubtitle: mode === MODES.HELP || result.id.startsWith('status:')});
-            row.connect('notify::hover', () => {
-                if (row.hover) {
+            const app = result.id.startsWith('app:');
+            const compact = app ? names.get(result.title) === 1
+                : mode !== MODES.HELP && this._settings.get_boolean('compact-mode');
+            const row = new ResultRow(result, {
+                compact: compact && !result.id.startsWith('status:'),
+                wrapSubtitle: mode === MODES.HELP || result.id.startsWith('status:'),
+                query, grid: this._grid,
+                topHit: index === 0 && Boolean(query) && mode === MODES.ALL && Boolean(result.activate),
+            });
+            // Pointer entry alone can fire when rows are replaced under a
+            // stationary cursor. Only actual motion changes keyboard selection.
+            row.connect('motion-event', () => {
+                if (!this._loading) {
                     this._userSelected = true;
                     this._select(index, false);
                 }
+                return Clutter.EVENT_PROPAGATE;
             });
             row.connect('clicked', () => this._activate(index));
-            this._list.add_child(row);
+            if (this._grid) {
+                if (index % columns === 0) {
+                    gridRow = new St.BoxLayout({style_class: 'ab-grid-row'});
+                    this._list.add_child(gridRow);
+                }
+                row.width = Math.floor((this._panel.width - 32 * scale) / columns);
+                row.x_expand = false;
+                gridRow.add_child(row);
+            } else {
+                this._list.add_child(row);
+            }
             return row;
         });
-        this._scroll.visible = results.length > 0;
-
+        this._scroll.visible = results.length > 0 && !this._preview.visible;
         const keep = results.findIndex(r => r.id === selectedId);
         this._select(keep >= 0 ? keep : 0);
+    }
+
+    _togglePreview() {
+        if (this._preview.visible) {
+            this._closePreview();
+            return;
+        }
+        const result = this._results[this._selected];
+        if (this._loading || !isFile(result))
+            return;
+        this._scroll.hide();
+        this._escapeHintLabel.text = 'Back';
+        this._preview.showResult(result);
+    }
+
+    _closePreview() {
+        if (!this._preview.visible)
+            return;
+        this._preview.close();
+        this._scroll.visible = this._results.length > 0;
+        this._escapeHintLabel.text = this._actionsFor ? 'Back' : 'Close';
+    }
+
+    // The arrow keys and late results can change the selection while a
+    // preview is open: follow it, or close when it isn't a file.
+    _syncPreview(result) {
+        if (!this._preview.visible || this._preview.resultId === result.id)
+            return;
+        if (isFile(result))
+            this._preview.showResult(result);
+        else
+            this._closePreview();
     }
 
     _select(index, scroll = true) {
         if (this._rows.length === 0) {
             this._selected = 0;
-            this._actionsHint.visible = this._altHint.visible = false;
+            this._actionsHint.visible = false;
             this._enterHint.visible = this._contextHints.visible = false;
             return;
         }
         this._rows[this._selected]?.setSelected(false);
         this._selected = Math.max(0, Math.min(index, this._rows.length - 1));
         const row = this._rows[this._selected];
+        this._previewButton.visible = isFile(this._results[this._selected]);
         row.setSelected(true);
         if (scroll) {
             // New rows have no allocation yet. Reset the first selection
@@ -336,18 +467,15 @@ class AskBar extends St.Widget {
         this._enterHint.visible = Boolean(result?.activate || result?.fill);
         this._enterHintLabel.text = result?.fill ? 'Complete'
             : result?.activateLabel ?? (this._actionsFor ? 'Run' : MODE_INFO[this._resultsMode]?.enter ?? 'Open');
-        this._escapeHintLabel.text = this._actionsFor ? 'Back' : 'Close';
+        this._syncPreview(result);
+        this._escapeHintLabel.text = this._actionsFor || this._preview.visible ? 'Back' : 'Close';
         this._actionsHint.visible = Boolean(result?.actions) && !this._actionsFor;
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const roomy = this._panel.width >= 640 * scale;
-        // On narrow panels, keep the primary contextual hint. The action
-        // menu also contains the alternate actions shown by Ctrl+Enter.
-        this._altHint.visible = Boolean(result?.altLabel) && (!this._actionsHint.visible || roomy);
-        this._altHintLabel.text = result?.altLabel ?? '';
-        this._contextHints.visible = this._actionsHint.visible || this._altHint.visible;
+        this._contextHints.visible = this._actionsHint.visible || this._previewButton.visible;
     }
 
     _activate(index, alternate = false) {
+        if (this._loading)
+            return;
         const result = this._results[index];
         if (result?.fill && !alternate) {
             this._fill(result.fill);
@@ -372,7 +500,7 @@ class AskBar extends St.Widget {
         if (this._actionsFor)
             this._onActivated(parse(this._actionsFor.savedText), this._actionsFor.result);
         else
-            this._onActivated(parse(this._entry.text), result);
+            this._onActivated(this._parsed(), result);
         // Release the grab first so the launched app or window gets focus.
         this.close();
         try {
@@ -388,7 +516,7 @@ class AskBar extends St.Widget {
 
     _openActions(index) {
         const result = this._results[index];
-        if (!result?.actions || this._actionsFor)
+        if (this._loading || !result?.actions || this._actionsFor)
             return;
         // Late file results must not replace the action list while it is open.
         this._cancelSearch();
@@ -430,6 +558,19 @@ class AskBar extends St.Widget {
     }
 
     _onKeyPress(event) {
+        const key = event.get_key_symbol();
+        if (event.get_state() & Clutter.ModifierType.CONTROL_MASK) {
+            const filters = new Map([[Clutter.KEY_0, MODES.ALL], [Clutter.KEY_1, MODES.APPS],
+                [Clutter.KEY_2, MODES.FILES], [Clutter.KEY_3, MODES.COMMANDS]]);
+            if (filters.has(key)) {
+                this._setFilter(filters.get(key));
+                return Clutter.EVENT_STOP;
+            }
+            if (key === Clutter.KEY_space) {
+                this._togglePreview();
+                return Clutter.EVENT_STOP;
+            }
+        }
         switch (event.get_key_symbol()) {
         case Clutter.KEY_Tab: {
             const fill = this._results[this._selected]?.fill;
@@ -438,18 +579,32 @@ class AskBar extends St.Widget {
             return Clutter.EVENT_STOP; // never move focus out of the entry
         }
         case Clutter.KEY_Escape:
-            if (this._actionsFor)
+            if (this._preview.visible)
+                this._togglePreview();
+            else if (this._actionsFor)
                 this._closeActions();
             else
                 this.close();
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Down:
+            if (this._resultsMode === null) {
+                this._suggestions = true;
+                this._update();
+                return Clutter.EVENT_STOP;
+            }
             this._userSelected = true;
-            this._select(this._selected + 1);
+            this._select(this._selected + (this._grid ? this._gridColumns : 1));
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Up:
             this._userSelected = true;
-            this._select(this._selected - 1);
+            this._select(this._selected - (this._grid ? this._gridColumns : 1));
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Left:
+        case Clutter.KEY_Right:
+            if (!this._grid)
+                return Clutter.EVENT_PROPAGATE;
+            this._userSelected = true;
+            this._select(this._selected + (key === Clutter.KEY_Right ? 1 : -1));
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Return:
         case Clutter.KEY_KP_Enter:
@@ -468,11 +623,19 @@ class AskBar extends St.Widget {
         const [x, y] = event.get_coords();
         const [px, py] = this._panel.get_transformed_position();
         const [pw, ph] = this._panel.get_transformed_size();
-        if (x < px || x > px + pw || y < py || y > py + ph)
-            this.close();
+        if (x >= px && x <= px + pw && y >= py && y <= py + ph) {
+            // Stopping the press here would cancel the click gesture of the
+            // button under the pointer (GNOME 50), so nothing could be clicked.
+            return Clutter.EVENT_PROPAGATE;
+        }
+        this.close();
         return Clutter.EVENT_STOP;
     }
 });
+
+function isFile(result) {
+    return Boolean(result?.id.startsWith('file:'));
+}
 
 function addHint(box, key, action) {
     const hint = new St.BoxLayout({style_class: 'ab-hint', y_align: Clutter.ActorAlign.CENTER});
@@ -496,13 +659,11 @@ function searchingRow(iconName) {
 }
 
 function emptyRow(mode) {
-    const [title, subtitle] = mode === MODES.MATH
-        ? ['Calculate or convert', 'Try 24 * 1.15, 10 km in mi, or 72 f to c']
-        : mode === MODES.FILES
-            ? ['No files found', 'Try another name or check file search settings with /askbar']
-            : mode === 'actions'
-                ? ['No matching actions', 'Try another word, or press Esc to return to results']
-                : ['No results found', 'Try another search, or type /help for tips and examples'];
+    const [title, subtitle] = mode === MODES.FILES
+        ? ['No files found', 'Try another name, or check file search settings with /askbar']
+        : mode === 'actions'
+            ? ['No matching actions', 'Try another word, or press Esc to return']
+            : ['No results', 'Try a different search or choose another filter'];
     return {...searchingRow('system-search-symbolic'), id: 'status:empty', title, subtitle};
 }
 

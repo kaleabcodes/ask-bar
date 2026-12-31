@@ -10,13 +10,13 @@ test('/help is a dedicated mode without taking over other commands and paths', (
     assert.equal(parse('/helper').mode, MODES.COMMANDS);
     assert.equal(parse('/help/file').mode, MODES.ALL);
     assert.equal(parse('/help /json').mode, MODES.HELP);
-    assert.equal(parse('? help').mode, MODES.AI);
+    assert.equal(parse('? help').mode, MODES.ALL);
 });
 
 test('help browses every topic and finds feature names, prefixes and keyboard controls', () => {
     assert.equal(searchHelp('').length, HELP_TOPICS.length);
     assert.equal(searchHelp('favorites')[0].id, 'help:favorites');
-    assert.equal(searchHelp('json')[0].fill, '/json {"hello":"world"}');
+    assert.equal(searchHelp('/apps')[0].fill, '/apps ');
     assert.equal(searchHelp('@')[0].id, 'help:files');
     assert.ok(searchHelp('keyboard').some(r => r.id === 'help:navigation'));
     assert.equal(searchHelp('zzzzzzzzzzzz').length, 0);

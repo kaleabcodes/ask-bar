@@ -12,6 +12,10 @@ const NOISE = [
 ];
 
 const NOISE_PENALTY = 60;
+
+export function isNoisePath(path) {
+    return NOISE.some(re => re.test(path));
+}
 const DEPTH_PENALTY = 2.5;      // per folder level below home
 const EXACT_NAME_BONUS = 80;    // "readme" -> README
 const PROJECT_BONUS = 40;       // git repositories are usually what developers want
@@ -101,7 +105,7 @@ export function scorePath(query, path, {home, isFolder = false, isProject = fals
         score += PROJECT_BONUS;
     if (isFolder)
         score += FOLDER_BONUS;
-    if (NOISE.some(re => re.test(path)))
+    if (isNoisePath(path))
         score -= NOISE_PENALTY;
 
     const relative = path.startsWith(home) ? path.slice(home.length) : path;

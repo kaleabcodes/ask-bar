@@ -6,7 +6,7 @@ import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {bestScore} from '../core/fuzzy.js';
+import {fieldScore} from '../core/search.js';
 
 // Just below apps, so "settings" opens the Settings app before a panel.
 const WEIGHT = 0.95;
@@ -31,7 +31,7 @@ export class SettingsPanelsProvider {
         const results = [];
         for (const entry of this._getEntries()) {
             // The de-punctuated name counts as much as the name: "wifi" is "Wi-Fi"
-            const score = Math.max(bestScore(query, entry.fields) ?? -Infinity, bestScore(query, [entry.plain]) ?? -Infinity);
+            const score = Math.max(fieldScore(query, entry.fields) ?? -Infinity, fieldScore(query, [entry.plain]) ?? -Infinity);
             if (score !== -Infinity)
                 results.push(this._result(entry, score * WEIGHT));
         }

@@ -12,7 +12,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
-    basename, displayFolder, parseLocalsearch, parseRecentFiles, pathToUri, scorePath,
+    basename, displayFolder, isNoisePath, parseLocalsearch, parseRecentFiles, pathToUri, scorePath,
 } from '../core/files.js';
 import {isCancelled, readFile, run, sleep} from '../lib/async.js';
 
@@ -69,7 +69,7 @@ export class FilesProvider {
             return [];
         const results = await this.search(query, cancellable);
         return results
-            .filter(r => r.score >= DEFAULT_MODE_MIN_SCORE)
+            .filter(r => r.score >= DEFAULT_MODE_MIN_SCORE && !isNoisePath(r.id.slice(5)))
             .sort((a, b) => b.score - a.score)
             .slice(0, limit);
     }
@@ -197,7 +197,6 @@ export class FilesProvider {
             createIcon: () => new St.Icon({gicon: iconFor(path, isFolder, isProject), icon_size: ICON_SIZE}),
             activate: () => openUri(uri),
             altActivate: () => showInFiles(uri),
-            altLabel: 'Show in Files',
             actions: () => this._actions.forPath(path, {isFolder}),
         };
     }
