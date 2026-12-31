@@ -5,9 +5,12 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {highlightMatch} from '../core/search.js';
 
+// Every row of these lists would repeat the same label.
+const QUIET_KINDS = ['System', 'Web'];
+
 export const ResultRow = GObject.registerClass(
 class ResultRow extends St.Button {
-    constructor(result, {compact = false, wrapSubtitle = false, query = '', grid = false, topHit = false} = {}) {
+    constructor(result, {compact = false, wrapSubtitle = false, query = '', grid = false, small = false, topHit = false} = {}) {
         super({
             style_class: grid ? 'ab-tile' : 'ab-row', track_hover: true, can_focus: false,
             reactive: Boolean(result.activate || result.fill || result.actions), x_expand: true,
@@ -19,7 +22,7 @@ class ResultRow extends St.Button {
             y_align: grid ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL});
         const icon = result.createIcon();
         if ('icon_size' in icon)
-            icon.icon_size = result.id.startsWith('app:') ? (grid ? 64 : 32) : (grid ? 44 : 24);
+            icon.icon_size = iconSize(result.id.startsWith('app:'), grid, small);
         // A fixed-width slot keeps titles aligned whatever the icon size.
         box.add_child(new St.Bin({child: icon, style_class: grid ? 'ab-tile-icon' : 'ab-row-icon',
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
@@ -27,13 +30,19 @@ class ResultRow extends St.Button {
             orientation: wrapSubtitle || grid ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
             x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         const title = new St.Label({style_class: grid ? 'ab-tile-title' : 'ab-row-title'});
-        title.clutter_text.single_line_mode = true;
+        // Tiles wrap long names; the stylesheet caps them at two lines.
+        title.clutter_text.single_line_mode = !grid;
+        title.clutter_text.line_wrap = grid;
+        title.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         title.clutter_text.set_markup(highlightMatch(result.title, query));
         text.add_child(title);
-        // Tiles only need it to tell apart apps with the same name.
-        if (result.subtitle && !compact && (!grid || result.id.startsWith('app:'))) {
-            const subtitle = new St.Label({text: result.subtitle, style_class: grid ? 'ab-tile-subtitle' : 'ab-row-subtitle',
+        // Tiles only show whether a toggle is on, or what tells apart apps
+        // with the same name.
+        const detail = !grid ? (compact ? '' : result.subtitle)
+            : result.state ?? (result.id.startsWith('app:') && !compact ? result.subtitle : '');
+        if (detail) {
+            const subtitle = new St.Label({text: detail, style_class: grid ? 'ab-tile-subtitle' : 'ab-row-subtitle',
                 y_align: Clutter.ActorAlign.CENTER});
             subtitle.clutter_text.single_line_mode = !wrapSubtitle;
             subtitle.clutter_text.ellipsize = wrapSubtitle ? Pango.EllipsizeMode.NONE : Pango.EllipsizeMode.END;
@@ -43,11 +52,18 @@ class ResultRow extends St.Button {
         }
         box.add_child(text);
         if (!grid) {
-            const kind = topHit ? 'Top Hit' : result.id.startsWith('app:') ? (result.running ? 'Running' : '') : result.kind;
+            const kind = topHit ? 'Top Hit' : result.id.startsWith('app:') ? (result.running ? 'Running' : '') : QUIET_KINDS.includes(result.kind) ? '' : result.kind;
             box.add_child(new St.Label({text: kind, visible: Boolean(kind), style_class: 'ab-row-kind',
                 y_align: Clutter.ActorAlign.CENTER}));
         }
         this.set_child(box);
+    }
+
+    // A scrolling list gives its children their minimum height, which for
+    // wrapped text is a single line. Always ask for the full height.
+    vfunc_get_preferred_height(forWidth) {
+        const [, natural] = super.vfunc_get_preferred_height(forWidth);
+        return [natural, natural];
     }
 
     setSelected(selected) {
@@ -57,3 +73,10 @@ class ResultRow extends St.Button {
             this.remove_style_pseudo_class('selected');
     }
 });
+
+// Symbolic icons fill their box, so they look right a bit smaller than apps.
+function iconSize(isApp, grid, small) {
+    if (grid)
+        return isApp ? (small ? 48 : 64) : (small ? 32 : 44);
+    return isApp ? (small ? 24 : 32) : (small ? 20 : 24);
+}

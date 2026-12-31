@@ -38,14 +38,14 @@ export class FavoritesProvider {
         });
     }
 
-    home(apps) {
+    home(frequent, apps, frequentCount) {
         const favorites = this._items().map(item => this._resolve(item) ?? {
             id: item.id, title: item.title,
             subtitle: 'Unavailable · Alt+Enter to unpin',
             kind: 'Unavailable', score: 0, activate: null, favorite: item,
             createIcon: () => new St.Icon({icon_name: 'dialog-warning-symbolic', icon_size: 32}),
         });
-        return this.decorate(homeResults(favorites, apps));
+        return this.decorate(homeResults(favorites, frequent, apps, frequentCount));
     }
 
     destroy() {}

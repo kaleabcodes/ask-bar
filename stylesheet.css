@@ -1,14 +1,14 @@
-/* GNOME's neutral dialog colors, no shadow. Explicit colors isolate it from shell themes. */
-.ab-backdrop { background-color: transparent; }
-.ab-backdrop-dim { background-color: rgba(0, 0, 0, 0.12); }
+/* Dark theme in GNOME's window grays. Gray only: the app icons bring the color.
+   Every color is explicit, which isolates the bar from shell themes. */
+.ab-backdrop { background-color: rgba(0, 0, 0, 0.12); }
 .ab-panel {
   padding: 0;
   border-radius: 18px;
-  background-color: #2e2e32;
+  background-color: #222226;
   color: #f5f5f7;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.ab-input-row { spacing: 12px; padding: 13px 18px 13px 26px; border-bottom-width: 1px; border-color: rgba(255,255,255,0.14); }
+.ab-input-row { spacing: 12px; padding: 13px 18px 13px 26px; border-bottom-width: 1px; border-color: rgba(255,255,255,0.08); }
 .ab-chip { font-size: 10pt; color: #b9bac0; }
 .ab-entry, .ab-entry:focus, .ab-entry:hover {
   font-size: 19pt;
@@ -21,22 +21,22 @@
   box-shadow: none !important;
   color: #f5f5f7;
   caret-color: #f5f5f7;
-  selection-background-color: -st-accent-color;
+  selection-background-color: #3584e4;
   selected-color: #ffffff;
 }
 .ab-entry .hint-text { color: #a1a2aa; }
 .ab-filters { spacing: 2px; }
 .ab-filter { padding: 6px 12px; border-radius: 8px; font-size: 10pt; color: #b4b4ba; }
 .ab-filter:hover { background-color: rgba(255,255,255,0.06); }
-.ab-filter:checked { background-color: rgba(255,255,255,0.12); color: #ffffff; }
+.ab-filter:checked { background-color: rgba(255,255,255,0.11); color: #ffffff; }
 .ab-status { font-size: 9pt; color: #b9bac0; padding: 4px 14px; }
 .ab-scroll { max-height: 352px; }
 .ab-results { spacing: 1px; padding: 8px 12px 12px; }
-.ab-section { font-size: 10.5pt; font-weight: 500; color: #b4b4ba; padding: 12px 13px 6px; }
+.ab-section { font-size: 10pt; font-weight: 500; color: #a6a6ad; padding: 12px 13px 6px; }
 .ab-row { padding: 9px 12px; border: 1px solid transparent; border-radius: 10px; color: #f5f5f7; }
 .ab-row:hover { background-color: rgba(255,255,255,0.06); }
-.ab-row:selected { background-color: rgba(255,255,255,0.13); }
-.ab-row:selected:hover { background-color: rgba(255,255,255,0.16); }
+.ab-row:selected { background-color: rgba(255,255,255,0.11); }
+.ab-row:selected:hover { background-color: rgba(255,255,255,0.13); }
 .ab-row-box { spacing: 14px; }
 .ab-row-icon { width: 32px; height: 32px; }
 .ab-row-text { spacing: 10px; }
@@ -45,15 +45,15 @@
 .ab-row-subtitle { font-size: 11pt; color: #a6a6ad; }
 .ab-row-kind { font-size: 9.5pt; color: #a6a6ad; padding-left: 6px; }
 .ab-row:selected .ab-row-subtitle, .ab-row:selected .ab-row-kind { color: #d0d0d6; }
-.ab-row StIcon { color: #d0d2d8; }
+.ab-row StIcon, .ab-tile StIcon { color: #d0d2d8; }
 .ab-row:selected StIcon { color: #f5f5f7; }
 .ab-dim { color: #a1a2aa; }
 .ab-grid-row { spacing: 0; }
 .ab-tile { padding: 14px 4px; border: 1px solid transparent; border-radius: 12px; }
 .ab-tile:hover { background-color: rgba(255,255,255,0.06); }
-.ab-tile:selected { background-color: rgba(255,255,255,0.13); }
+.ab-tile:selected { background-color: rgba(255,255,255,0.11); }
 .ab-tile-box { spacing: 10px; }
-.ab-tile-title { font-size: 10pt; text-align: center; color: #f5f5f7; }
+.ab-tile-title { font-size: 10pt; max-height: 2.7em; text-align: center; color: #f5f5f7; }
 .ab-tile-text { spacing: 1px; }
 .ab-tile-icon { width: 64px; height: 64px; }
 .ab-tile-subtitle { font-size: 8.5pt; text-align: center; color: #a6a6ad; }
@@ -68,10 +68,15 @@
 .ab-preview-title { font-size: 13pt; font-weight: bold; color: #f5f5f7; }
 .ab-preview-body { font-size: 10pt; color: #d0d2d8; }
 .ab-compact .ab-row { padding: 3px 12px; }
+.ab-compact .ab-row-icon { width: 24px; height: 24px; }
+.ab-compact .ab-tile { padding: 8px 3px; }
+.ab-compact .ab-tile-box { spacing: 6px; }
+.ab-compact .ab-tile-icon { width: 48px; height: 48px; }
+.ab-compact .ab-tile-title { font-size: 9pt; }
 
-/* Light appearance */
-.ab-backdrop-dim.ab-light { background-color: rgba(0,0,0,0.06); }
-.ab-panel.ab-light { background-color: #fafafb; color: #222226; border-color: rgba(0,0,0,0.15); }
+/* Light theme */
+.ab-backdrop.ab-light { background-color: rgba(0,0,0,0.06); }
+.ab-panel.ab-light { background-color: #fafafb; color: #222226; border-color: rgba(0,0,0,0.12); }
 .ab-light .ab-entry, .ab-light .ab-entry:focus, .ab-light .ab-entry:hover { color: #202124; caret-color: #202124; selection-background-color: #c0d8fc; selected-color: #202124; }
 .ab-light .ab-entry .hint-text, .ab-light .ab-chip { color: #6b6d76; }
 .ab-light .ab-input-row, .ab-light .ab-footer { border-color: rgba(0,0,0,0.08); }
@@ -80,7 +85,7 @@
 .ab-light .ab-filter:hover, .ab-light .ab-row:hover, .ab-light .ab-tile:hover, .ab-light .ab-footer-button:hover { background-color: rgba(0,0,0,0.05); }
 .ab-light .ab-row-title, .ab-light .ab-tile-title, .ab-light .ab-preview-title { color: #202124; }
 .ab-light .ab-row-subtitle, .ab-light .ab-tile-subtitle, .ab-light .ab-row-kind, .ab-light .ab-status, .ab-light .ab-section, .ab-light .ab-key-label { color: #62646d; }
-.ab-light .ab-key, .ab-light .ab-footer-button, .ab-light .ab-preview-body, .ab-light .ab-row StIcon { color: #4c4f57; }
+.ab-light .ab-key, .ab-light .ab-footer-button, .ab-light .ab-preview-body, .ab-light .ab-row StIcon, .ab-light .ab-tile StIcon { color: #4c4f57; }
 .ab-light .ab-row:selected, .ab-light .ab-tile:selected { background-color: rgba(0,0,0,0.08); }
 .ab-light .ab-row:selected:hover { background-color: rgba(0,0,0,0.11); }
 .ab-light .ab-row:selected .ab-row-subtitle, .ab-light .ab-row:selected .ab-row-kind, .ab-light .ab-row:selected StIcon { color: #4c4c52; }

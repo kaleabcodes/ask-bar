@@ -25,7 +25,8 @@ bar. Press **Alt+Space** and start typing.
 - **Built-in help**: type `/help` to browse tips and examples, or
   `/help files` to find a topic. Enter or Tab fills in an example to try
 - **Apps and windows**: fuzzy search; the closest name comes first, then your
-  most-used apps. The bar opens on a grid of every app;
+  most-used apps. The bar opens on a grid with the
+  apps you use most, then all others;
   start typing to search everything
 - **Filters**: narrow a search to Apps, Files or Actions with a click or
   **Ctrl+1/2/3** (**Ctrl+0** for everything)
@@ -34,6 +35,7 @@ bar. Press **Alt+Space** and start typing.
   **git repositories** (which GNOME doesn't index), **other drives and USB
   sticks** while they're mounted, with the best matches in every search.
   Drives that aren't mounted are listed so one Enter mounts them
+- **Dark and light themes** in GNOME's neutral grays (Settings → General).
 - **Commands**: lock, suspend, dark mode, Night Light, Do Not Disturb,
   screenshot, and your own shell commands
 - **GNOME Settings panels**: type `wifi`, `bluetooth` or `displays` to open
@@ -78,9 +80,7 @@ If an app or
 custom command is removed, its pin stays available to unpin. File pins
 refer to their original path; if a file moves, unpin it and pin its new location.
 Pinned items remain visible even when their default search source is off.
-All pins are reachable by scrolling, including when they exceed the maximum
-search results setting. With **Remember last search** enabled, clear the
-search to see your favorites.
+All pins are reachable by scrolling.
 
 <table>
 <tr>
@@ -156,10 +156,9 @@ Open **Extensions → Ask Bar → Settings**, type `/askbar` in the bar, or run
 
 | Page | Settings |
 | --- | --- |
-| **General** | Keyboard shortcut, maximum results, which monitor, remember last search |
-| **Search** | Turn apps, windows, GNOME Settings panels, commands, files and the web search on or off; how many files; default search engine; recent files; git project scanning |
-| **Appearance** | Width, vertical position, compact mode, background dimming, key hints, animations |
-| **Shortcuts** | Your own commands (`/name`) and web shortcuts (`!key`) |
+| **General** | Keyboard shortcut, theme, width, position, small icons |
+| **Search** | Turn files, open windows, settings and actions, other drives, the web search and learning on or off; search engine |
+| **Commands** | Your own commands (`/name`) and web shortcuts (`!key`) |
 
 ## Contributing
 

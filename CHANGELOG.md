@@ -2,10 +2,15 @@
 
 ## 1.5 (unreleased)
 
-- New look in GNOME's neutral colors, dark and light: app, settings and
+- New look: app, settings and
   command matches as big icons, files and windows as single-line rows.
+- Dark and light themes in GNOME's neutral grays (Settings → General).
+- Simpler settings: three pages, theme previews, and a shortcut you set by
+  pressing it. Removed 12 rarely needed options (result counts, monitor,
+  remember last search, project scan, dimming, key hints, animations…), which
+  now use their defaults.
 - Larger by default: a 760 px panel, bigger text, rows and app icons.
-- The bar opens on a grid of your pins and every app; typing searches
+- The bar opens on a grid of your pins, the apps you use most and all others; typing searches
   everything. `/apps` or Ctrl+1 searches only apps.
 - Filters for All, Apps, Files and Actions (click, or Ctrl+0 to Ctrl+3).
 - Preview text files, images and file details with Ctrl+Space.

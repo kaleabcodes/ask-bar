@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
@@ -14,8 +15,7 @@ export default class AskBarPreferences extends ExtensionPreferences {
 
         window.add(generalPage(settings));
         window.add(searchPage(settings));
-        window.add(appearancePage(settings));
-        window.add(shortcutsPage(settings));
+        window.add(customPage(settings));
     }
 }
 
@@ -24,22 +24,33 @@ export default class AskBarPreferences extends ExtensionPreferences {
 function generalPage(settings) {
     const page = new Adw.PreferencesPage({title: 'General', icon_name: 'preferences-system-symbolic'});
 
-    const general = new Adw.PreferencesGroup({title: 'General'});
-    general.add(shortcutRow(settings));
-    general.add(spinRow(settings, 'max-results', 'Maximum results', 'How many results the bar shows at most', 3, 20, 1));
-    general.add(comboRow(settings, 'open-on-monitor', 'Open on', [
-        ['pointer', 'Monitor with the pointer'],
-        ['primary', 'Primary monitor'],
-    ]));
-    general.add(switchRow(settings, 'remember-query', 'Remember last search',
-        'Reopen with the previous search, selected so typing replaces it'));
-    page.add(general);
+    const open = new Adw.PreferencesGroup();
+    open.add(shortcutRow(settings));
+    page.add(open);
 
-    const tips = new Adw.PreferencesGroup({
-        title: 'Prefixes',
-        description: '/apps applications  ·  @ files and folders  ·  / actions  ·  ! web shortcuts',
-    });
-    page.add(tips);
+    const theme = new Adw.PreferencesGroup({title: 'Theme'});
+    theme.add(themePicker(settings));
+    page.add(theme);
+
+    const layout = new Adw.PreferencesGroup({title: 'Size and position'});
+    layout.add(spinRow(settings, 'panel-width', 'Width', 'In pixels', 480, 1200, 20));
+    layout.add(spinRow(settings, 'panel-position', 'Distance from the top', 'In percent of the screen height', 5, 50, 1));
+    layout.add(switchRow(settings, 'compact-mode', 'Small icons', 'Fits more results, without descriptions'));
+    page.add(layout);
+
+    const reset = new Adw.PreferencesGroup();
+    const resetRow = new Adw.ButtonRow({title: 'Reset Settings'});
+    resetRow.add_css_class('destructive-action');
+    resetRow.connect('activated', () => confirm(page, 'Reset settings?',
+        'Your favorites, commands, web shortcuts and learned choices are kept.', 'Reset', () => {
+            for (const key of settings.settings_schema.list_keys()) {
+                // Resetting clear-learning would count as "forget".
+                if (!key.startsWith('custom-') && key !== 'clear-learning' && key !== 'pinned-favorites')
+                    settings.reset(key);
+            }
+        }));
+    reset.add(resetRow);
+    page.add(reset);
     return page;
 }
 
@@ -47,89 +58,39 @@ function searchPage(settings) {
     const page = new Adw.PreferencesPage({title: 'Search', icon_name: 'system-search-symbolic'});
 
     const sources = new Adw.PreferencesGroup({
-        title: 'Default search',
-        description: 'What appears when you type without a prefix',
+        title: 'Show in results',
+        description: 'Apps always show. Prefixes like @ and / work even when a source is off.',
     });
-    sources.add(switchRow(settings, 'search-apps', 'Apps', null));
+    sources.add(switchRow(settings, 'search-files', 'Files and projects', null));
     sources.add(switchRow(settings, 'search-windows', 'Open windows', null));
-    sources.add(switchRow(settings, 'search-settings', 'GNOME Settings panels', 'Like "wifi" or "displays"'));
-    sources.add(switchRow(settings, 'search-commands', 'Commands', 'System and custom commands, like "lock"'));
-    const files = switchRow(settings, 'search-files', 'Files', 'The best file and project matches');
-    sources.add(files);
-    const fileCount = spinRow(settings, 'default-file-results', 'File results', 'How many files to add', 1, 10, 1);
-    settings.bind('search-files', fileCount, 'sensitive', Gio.SettingsBindFlags.GET);
-    sources.add(fileCount);
+    sources.add(switchRow(settings, 'search-settings', 'Settings and actions', 'Like “wifi”, “lock” or your own commands'));
     page.add(sources);
 
-    const web = new Adw.PreferencesGroup({title: 'Web'});
-    web.add(switchRow(settings, 'web-fallback', 'Offer a web search',
-        'End results with "Search the web for …" and open typed URLs'));
-    const learning = new Adw.PreferencesGroup({title: 'Learning'});
-    learning.add(switchRow(settings, 'learn-choices', 'Learn from your choices',
-        'Results you pick often rank higher for what you typed. Stored only on this computer.'));
-    const forget = new Adw.ButtonRow({title: 'Forget Learned Choices'});
-    forget.connect('activated', () => {
-        settings.set_int('clear-learning', settings.get_int('clear-learning') + 1);
-        forget.set_title('Forgotten');
-        forget.set_sensitive(false);
-    });
-    learning.add(forget);
-    page.add(learning);
+    const files = new Adw.PreferencesGroup({title: 'Files'});
+    files.add(switchRow(settings, 'search-drives', 'Search other drives', 'Mounted drives and USB sticks'));
+    page.add(files);
 
+    const web = new Adw.PreferencesGroup({title: 'Web'});
+    web.add(switchRow(settings, 'web-fallback', 'Offer a web search', 'Also opens web addresses you type'));
     const engine = engineRow(settings);
     settings.bind('web-fallback', engine, 'sensitive', Gio.SettingsBindFlags.GET);
     web.add(engine);
     page.add(web);
 
-    const filesGroup = new Adw.PreferencesGroup({title: 'Files (@)'});
-    filesGroup.add(switchRow(settings, 'search-drives', 'Search other drives and USB sticks',
-        'Files on mounted drives (e.g. “Local Disk”) and plugged-in USB drives'));
-    filesGroup.add(spinRow(settings, 'recent-files-count', 'Recent files',
-        'How many recent files a bare @ shows', 0, 30, 1));
-    filesGroup.add(switchRow(settings, 'index-projects', 'Find git projects',
-        'GNOME’s file index skips git repositories; scan for them instead'));
-    const depth = spinRow(settings, 'project-scan-depth', 'Project scan depth',
-        'Folder levels below your home folder to search', 2, 10, 1);
-    settings.bind('index-projects', depth, 'sensitive', Gio.SettingsBindFlags.GET);
-    filesGroup.add(depth);
-    page.add(filesGroup);
+    const learning = new Adw.PreferencesGroup({title: 'Learning'});
+    learning.add(switchRow(settings, 'learn-choices', 'Learn from your choices',
+        'Results you pick often come first. Stored only on this computer.'));
+    const forget = new Adw.ButtonRow({title: 'Forget Learned Choices'});
+    forget.connect('activated', () => confirm(page, 'Forget learned choices?',
+        'Results go back to their normal order.', 'Forget', () =>
+            settings.set_int('clear-learning', settings.get_int('clear-learning') + 1)));
+    learning.add(forget);
+    page.add(learning);
     return page;
 }
 
-function appearancePage(settings) {
-    const page = new Adw.PreferencesPage({title: 'Appearance', icon_name: 'applications-graphics-symbolic'});
-
-    const layout = new Adw.PreferencesGroup({title: 'Layout'});
-    layout.add(spinRow(settings, 'panel-width', 'Width', 'In pixels', 480, 1200, 20));
-    layout.add(spinRow(settings, 'panel-position', 'Vertical position',
-        'Distance from the top of the screen, in percent', 5, 50, 1));
-    layout.add(switchRow(settings, 'compact-mode', 'Compact results', 'Smaller rows without descriptions'));
-    page.add(layout);
-
-    const style = new Adw.PreferencesGroup({title: 'Style'});
-    style.add(switchRow(settings, 'dim-background', 'Dim the background', null));
-    style.add(switchRow(settings, 'show-footer', 'Show key hints', 'Keyboard hints at the bottom of the bar'));
-    style.add(switchRow(settings, 'animations', 'Animations', null));
-    page.add(style);
-
-    const reset = new Adw.PreferencesGroup();
-    const resetRow = new Adw.ButtonRow({title: 'Reset All Settings'});
-    resetRow.add_css_class('destructive-action');
-    resetRow.connect('activated', () => {
-        for (const key of settings.settings_schema.list_keys()) {
-            // Keep your favorites, commands and shortcuts; resetting clear-learning would
-            // count as "forget" and wipe what was learned.
-            if (!key.startsWith('custom-') && key !== 'clear-learning' && key !== 'pinned-favorites')
-                settings.reset(key);
-        }
-    });
-    reset.add(resetRow);
-    page.add(reset);
-    return page;
-}
-
-function shortcutsPage(settings) {
-    const page = new Adw.PreferencesPage({title: 'Shortcuts', icon_name: 'utilities-terminal-symbolic'});
+function customPage(settings) {
+    const page = new Adw.PreferencesPage({title: 'Commands', icon_name: 'utilities-terminal-symbolic'});
     page.add(new JsonListGroup({
         settings,
         key: 'custom-commands',
@@ -197,24 +158,110 @@ function engineRow(settings) {
         engines().map(b => [b.key, `${b.name}  (!${b.key})`]));
 }
 
-// The shortcut is typed in GTK accelerator form, e.g. <Alt>space.
+// Click the row, then press the keys.
 function shortcutRow(settings) {
-    const row = new Adw.EntryRow({
-        title: 'Keyboard shortcut (e.g. <Alt>space, <Control>space, <Super>a)',
-        show_apply_button: true,
-        text: settings.get_strv('toggle-shortcut')[0] ?? '',
-    });
-    row.connect('apply', () => {
-        const text = row.text.trim();
-        const [ok, keyval] = Gtk.accelerator_parse(text);
-        if (ok && keyval !== 0) {
-            settings.set_strv('toggle-shortcut', [text]);
-            row.remove_css_class('error');
-        } else {
-            row.add_css_class('error');
-        }
-    });
+    const row = new Adw.ActionRow({title: 'Keyboard shortcut', subtitle: 'Opens and closes Ask Bar', activatable: true});
+    const label = new Gtk.Label({css_classes: ['dim-label']});
+    const sync = () => {
+        const [, keyval, mods] = Gtk.accelerator_parse(settings.get_strv('toggle-shortcut')[0] ?? '');
+        label.label = keyval ? Gtk.accelerator_get_label(keyval, mods) : 'Not set';
+    };
+    sync();
+    settings.connect('changed::toggle-shortcut', sync);
+    row.add_suffix(label);
+    row.connect('activated', () => captureShortcut(row, settings));
     return row;
+}
+
+function captureShortcut(parent, settings) {
+    const dialog = new Adw.AlertDialog({
+        heading: 'Press the new shortcut',
+        body: 'Use Ctrl, Alt or Super with another key. Esc cancels.\nIf nothing happens, GNOME already uses that shortcut.',
+    });
+    dialog.add_response('cancel', 'Cancel');
+    dialog.add_response('default', 'Use Alt+Space');
+    dialog.connect('response', (_dialog, response) => {
+        if (response === 'default')
+            settings.reset('toggle-shortcut');
+    });
+    const keys = new Gtk.EventControllerKey({propagation_phase: Gtk.PropagationPhase.CAPTURE});
+    keys.connect('key-pressed', (_keys, keyval, _keycode, state) => {
+        const mods = state & Gtk.accelerator_get_default_mod_mask();
+        const key = Gdk.keyval_to_lower(keyval);
+        // Shift alone would take over normal typing.
+        if (!(mods & ~Gdk.ModifierType.SHIFT_MASK) || !Gtk.accelerator_valid(key, mods))
+            return Gdk.EVENT_PROPAGATE;
+        settings.set_strv('toggle-shortcut', [Gtk.accelerator_name(key, mods)]);
+        dialog.close();
+        return Gdk.EVENT_STOP;
+    });
+    dialog.add_controller(keys);
+    dialog.present(parent);
+}
+
+// [id, name, background, text, selection], as in stylesheet.css.
+const THEMES = [
+    ['dark', 'Dark', '#222226', '#f5f5f7', '#3a3a3e'],
+    ['light', 'Light', '#fafafb', '#222226', '#e6e6e7'],
+];
+
+// One small preview of the bar per theme.
+function themePicker(settings) {
+    const css = new Gtk.CssProvider();
+    css.load_from_string(`
+        .ab-swatch { border-radius: 10px; border: 1px solid alpha(currentColor, 0.15); padding: 14px 16px; }
+        .ab-swatch-bar { border-radius: 3px; min-height: 5px; min-width: 70px; }
+        .ab-swatch-tile { border-radius: 7px; min-width: 34px; min-height: 34px; }
+        .ab-swatch-icon { border-radius: 4px; min-width: 16px; min-height: 16px; }
+        .ab-theme-button { padding: 8px; }
+        ${THEMES.map(([id, , background, text, selection]) => `
+        .ab-swatch-${id} { background: ${background}; }
+        .ab-swatch-${id} .ab-swatch-bar { background: alpha(${text}, 0.55); }
+        .ab-swatch-${id} .ab-swatch-icon { background: alpha(${text}, 0.35); }
+        .ab-swatch-${id} .ab-swatch-tile.selected { background: ${selection}; }`).join('')}`);
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+    const box = new Gtk.Box({spacing: 8, homogeneous: true});
+    const buttons = new Map();
+    for (const [id, name] of THEMES) {
+        const tiles = new Gtk.Box({spacing: 8});
+        for (let i = 0; i < 5; i++) {
+            const tile = new Gtk.CenterBox({css_classes: i ? ['ab-swatch-tile'] : ['ab-swatch-tile', 'selected']});
+            tile.set_center_widget(new Gtk.Box({css_classes: ['ab-swatch-icon'], valign: Gtk.Align.CENTER}));
+            tiles.append(tile);
+        }
+        const swatch = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 12,
+            css_classes: ['ab-swatch', `ab-swatch-${id}`]});
+        swatch.append(new Gtk.Box({css_classes: ['ab-swatch-bar'], halign: Gtk.Align.START}));
+        swatch.append(tiles);
+        const content = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 6});
+        content.append(swatch);
+        content.append(new Gtk.Label({label: name}));
+        const button = new Gtk.ToggleButton({child: content, css_classes: ['flat', 'ab-theme-button'],
+            group: buttons.values().next().value ?? null});
+        button.connect('toggled', () => {
+            if (button.active && settings.get_string('theme') !== id)
+                settings.set_string('theme', id);
+        });
+        buttons.set(id, button);
+        box.append(button);
+    }
+    const sync = () => buttons.get(settings.get_string('theme'))?.set_active(true);
+    sync();
+    settings.connect('changed::theme', sync);
+    return box;
+}
+
+function confirm(parent, heading, body, action, onConfirm) {
+    const dialog = new Adw.AlertDialog({heading, body, default_response: 'cancel', close_response: 'cancel'});
+    dialog.add_response('cancel', 'Cancel');
+    dialog.add_response('ok', action);
+    dialog.set_response_appearance('ok', Adw.ResponseAppearance.DESTRUCTIVE);
+    dialog.connect('response', (_dialog, response) => {
+        if (response === 'ok')
+            onConfirm();
+    });
+    dialog.present(parent);
 }
 
 // ── Editable JSON list ───────────────────────────────────────────────

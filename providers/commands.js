@@ -44,7 +44,9 @@ export class CommandsProvider {
         return {
             id: `cmd:${command.name}`,
             favorite: command.fill ? undefined : {id: `cmd:${command.name}`, title: command.title},
-            title: command.title, subtitle: command.description ?? `/${command.name}`,
+            title: command.title, subtitle: command.description ??
+                (command.state ? `Currently ${command.state.toLowerCase()}` : `/${command.name}`),
+            state: command.state,
             kind: command.kind, score, fill: command.fill,
             createIcon: () => commandIcon(command.icon),
             activateLabel: 'Run', activate: command.run ?? null,
@@ -84,8 +86,8 @@ function systemCommands(openPreferences) {
         {
             name: 'dark', title: 'Toggle Dark Mode', keywords: 'dark light theme appearance', icon: 'dark-mode-symbolic',
             kind: 'System',
-            get description() {
-                return `Currently ${interfaceSettings.get_string('color-scheme') === 'prefer-dark' ? 'dark' : 'light'}`;
+            get state() {
+                return interfaceSettings.get_string('color-scheme') === 'prefer-dark' ? 'On' : 'Off';
             },
             run: () => {
                 const dark = interfaceSettings.get_string('color-scheme') === 'prefer-dark';
@@ -95,16 +97,16 @@ function systemCommands(openPreferences) {
         {
             name: 'nightlight', title: 'Toggle Night Light', keywords: 'night light blue warm', icon: 'night-light-symbolic',
             kind: 'System',
-            get description() {
-                return `Currently ${color.get_boolean('night-light-enabled') ? 'on' : 'off'}`;
+            get state() {
+                return color.get_boolean('night-light-enabled') ? 'On' : 'Off';
             },
             run: () => color.set_boolean('night-light-enabled', !color.get_boolean('night-light-enabled')),
         },
         {
             name: 'dnd', title: 'Toggle Do Not Disturb', keywords: 'do not disturb notifications quiet focus',
             icon: 'notifications-disabled-symbolic', kind: 'System',
-            get description() {
-                return `Currently ${notifications.get_boolean('show-banners') ? 'off' : 'on'}`;
+            get state() {
+                return notifications.get_boolean('show-banners') ? 'Off' : 'On';
             },
             run: () => notifications.set_boolean('show-banners', !notifications.get_boolean('show-banners')),
         },

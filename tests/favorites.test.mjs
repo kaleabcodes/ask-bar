@@ -21,11 +21,15 @@ test('favorites discard corrupt entries, duplicates and transient or sensitive d
     assert.deepEqual(normalizeFavorites(JSON.stringify(items)), [{id: 'cmd:json', title: 'JSON'}]);
 });
 
-test('home shows all pins first, then every other app once', () => {
-    const pins = [{id: 'app:a'}, {id: 'file:/b'}];
-    const frequent = [{id: 'app:a'}, {id: 'app:c'}, {id: 'app:d'}];
-    assert.deepEqual(homeResults(pins, frequent), [...pins, frequent[1], frequent[2]]);
-    assert.deepEqual(homeResults([], frequent), frequent);
+test('home shows pins, then one row of frequent apps, then the rest, each once', () => {
+    const list = names => [...names].map(n => ({id: `app:${n}`}));
+    const home = homeResults([{id: 'app:c'}, {id: 'file:/x'}], list('cbade'), list('abcdef'), 2);
+    assert.deepEqual(home.map(r => [r.id, r.section]), [
+        ['app:c', 'Favorites'], ['file:/x', 'Favorites'],
+        ['app:b', 'Frequent'], ['app:a', 'Frequent'],
+        ['app:d', 'More apps'], ['app:e', 'More apps'], ['app:f', 'More apps'],
+    ]);
+    assert.equal(homeResults([], [], list('ab'), 6)[0].section, undefined, 'no heading for a single group');
 });
 
 test('custom command references retain punctuation and non-ASCII names', () => {

@@ -51,6 +51,13 @@ export class AppsProvider {
         return app ? this._result(app, 0) : null;
     }
 
+    // Most used first, as GNOME counts it.
+    frequent() {
+        return Shell.AppUsage.get_default().get_most_used()
+            .filter(app => app.get_app_info()?.should_show())
+            .map(app => this._result(app, 0));
+    }
+
     browse() {
         return this._getEntries().map(({app}) => this._result(app, 0))
             .sort((a, b) => a.title.localeCompare(b.title));

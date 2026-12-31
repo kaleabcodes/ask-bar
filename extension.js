@@ -18,6 +18,9 @@ import {WebProvider} from './providers/web.js';
 import {WindowsProvider} from './providers/windows.js';
 import {AskBar} from './ui/bar.js';
 
+const MAX_RESULTS = 12;          // two full rows of icons
+const DEFAULT_FILE_RESULTS = 3;  // files added to a search without a prefix
+
 export default class AskBarExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -26,7 +29,7 @@ export default class AskBarExtension extends Extension {
         this._apps = new AppsProvider(this._actions);
         this._windows = new WindowsProvider();
         this._drives = new DrivesProvider(this._settings);
-        this._files = new FilesProvider(this._settings, this._actions, this._drives);
+        this._files = new FilesProvider(this._actions, this._drives);
         this._web = new WebProvider(this._settings, this.path);
         this._panels = new SettingsPanelsProvider();
         this._commands = new CommandsProvider({
@@ -94,7 +97,7 @@ export default class AskBarExtension extends Extension {
      */
     _search(parsed, cancellable) {
         const {mode, query} = parsed;
-        const limit = this._settings.get_int('max-results');
+        const limit = MAX_RESULTS;
         // Boosts results you've picked before for this query (see core/learning.js).
         const learn = results => {
             results = results.map(r => ({...r}));
@@ -128,9 +131,7 @@ export default class AskBarExtension extends Extension {
         // Default mode: every enabled source ranked together; the web search
         // fallback always stays last.
         if (!query) {
-            // Pins first, then every app: the bar shows them as a grid.
-            const apps = this._settings.get_boolean('search-apps') ? this._apps.browse() : [];
-            const home = this._favorites.home(apps);
+            const home = this._favorites.home(this._apps.frequent(), this._apps.browse(), this._bar.gridColumns);
             return home.length ? home : [helpEntry()];
         }
         const {instant, pending, fallback} = this._candidates(query, cancellable);
@@ -156,15 +157,14 @@ export default class AskBarExtension extends Extension {
         const on = key => this._settings.get_boolean(key);
         const web = this._web.fallback(query);
         const instant = [
-            ...(on('search-apps') ? this._apps.search(query) : []),
+            ...this._apps.search(query),
             ...(on('search-windows') ? this._windows.search(query) : []),
-            ...(on('search-settings') ? this._panels.search(query) : []),
-            ...(on('search-commands') ? this._commands.searchQuick(query) : []),
+            ...(on('search-settings') ? [...this._panels.search(query), ...this._commands.searchQuick(query)] : []),
             ...web.filter(r => r.score > 0),
         ];
         const pending = [];
         if (on('search-files'))
-            pending.push(this._files.searchTop(query, cancellable, this._settings.get_int('default-file-results')));
+            pending.push(this._files.searchTop(query, cancellable, DEFAULT_FILE_RESULTS));
         return {instant, pending, fallback: web.filter(r => r.score <= 0)};
     }
 }

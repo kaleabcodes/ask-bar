@@ -18,6 +18,8 @@ import {isCancelled, readFile, run, sleep} from '../lib/async.js';
 
 const DEBOUNCE_MS = 80;           // wait for a pause in typing before searching
 const INDEX_LIMIT = 80;           // fetch plenty; our ranking picks the best
+const RECENT_FILES = 10;         // shown for a bare @
+const PROJECT_SCAN_DEPTH = 6;    // folder levels below home
 const PROJECT_SCAN_EVERY_MS = 10 * 60 * 1000;
 const ICON_SIZE = 32;
 // In the default search, only clear name matches are worth showing next to
@@ -31,12 +33,10 @@ const SCAN_SKIP = ['node_modules', 'snap', 'Android', 'go', 'venv', 'flatpak'];
 
 export class FilesProvider {
     /**
-     * @param {Gio.Settings} settings
      * @param {import('./actions.js').ActionsCatalog} actions  Alt+Enter actions
      * @param {import('./drives.js').DrivesProvider} drives   mounted drives to scan
      */
-    constructor(settings, actions, drives) {
-        this._settings = settings;
+    constructor(actions, drives) {
         this._actions = actions;
         this._drives = drives;
         this._home = GLib.get_home_dir();
@@ -48,10 +48,6 @@ export class FilesProvider {
 
     // Called when the bar opens, so projects are fresh by the time you type.
     prefetch() {
-        if (!this._settings.get_boolean('index-projects')) {
-            this._projects = [];
-            return;
-        }
         if (!this._scanning && Date.now() - this._projectsScannedAt > PROJECT_SCAN_EVERY_MS)
             this._scanProjects();
     }
@@ -91,7 +87,7 @@ export class FilesProvider {
             this._drives.search(query, cancellable),
         ]);
         const folderSet = new Set(folders);
-        const projects = this._settings.get_boolean('index-projects') ? this._projects : [];
+        const projects = this._projects;
         const projectSet = new Set(projects);
 
         const seen = new Set();
@@ -143,10 +139,9 @@ export class FilesProvider {
         if (!xml)
             return [];
         // Check existence only until we have enough (each check hits the disk).
-        const limit = this._settings.get_int('recent-files-count');
         const existing = [];
         for (const path of parseRecentFiles(xml)) {
-            if (existing.length >= limit)
+            if (existing.length >= RECENT_FILES)
                 break;
             if (GLib.file_test(path, GLib.FileTest.EXISTS))
                 existing.push(path);
@@ -166,7 +161,7 @@ export class FilesProvider {
         try {
             const out = await run([
                 'find', this._home, ...this._drives.mountedRoots(),
-                '-maxdepth', `${this._settings.get_int('project-scan-depth')}`,
+                '-maxdepth', `${PROJECT_SCAN_DEPTH}`,
                 '-name', '.git', '-print', '-prune',
                 '-o', '(', '-name', '.*', ...prune, ')', '-prune',
             ], this._cancellable);

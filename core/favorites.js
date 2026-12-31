@@ -25,8 +25,21 @@ export function toggleFavorite(favorites, item) {
         ? favorites.filter(f => f.id !== item.id) : [...favorites, item]));
 }
 
-// The empty bar: your pins in order, then the apps that aren't pinned.
-export function homeResults(favorites, apps) {
-    const ids = new Set(favorites.map(r => r.id));
-    return [...favorites, ...apps.filter(r => !ids.has(r.id))];
+/**
+ * The empty bar: your pins in order, the apps you use most, then the rest.
+ * Each result appears once. Headings only show when there is more than one group.
+ */
+export function homeResults(favorites, frequent, apps, frequentCount) {
+    const seen = new Set();
+    const take = (list, section, count = Infinity) => {
+        const fresh = list.filter(r => !seen.has(r.id)).slice(0, count);
+        fresh.forEach(r => seen.add(r.id));
+        return fresh.map(r => ({...r, section}));
+    };
+    const pins = take(favorites, 'Favorites');
+    const used = take(frequent, 'Frequent', frequentCount);
+    const rest = take(apps, 'More apps');
+    if ([pins, used, rest].filter(group => group.length).length > 1)
+        return [...pins, ...used, ...rest];
+    return [...pins, ...used, ...rest].map(r => ({...r, section: undefined}));
 }

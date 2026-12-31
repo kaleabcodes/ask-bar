@@ -59,7 +59,6 @@ class AskBar extends St.Widget {
         this._search = search;
         this._onOpen = onOpen;
         this._onActivated = onActivated;
-        this._lastQuery = '';
         this._filter = MODES.ALL;
         this._lines = [];           // row indices per visual line, for the arrow keys
         this._loading = false;
@@ -153,6 +152,11 @@ class AskBar extends St.Widget {
         return this._grab !== null;
     }
 
+    /** Tiles per line for the current width. */
+    get gridColumns() {
+        return this._gridColumns;
+    }
+
     toggle() {
         if (this.isOpen)
             this.close();
@@ -171,20 +175,13 @@ class AskBar extends St.Widget {
         this._placePanel();
         this._onOpen();
         this._filter = MODES.ALL;
-        const remember = this._settings.get_boolean('remember-query');
-        this._entry.text = remember ? this._lastQuery : '';
+        this._entry.text = '';
         this._update();
         this.show();
         this._entry.grab_key_focus();
-        if (remember)
-            this._entry.clutter_text.set_selection(0, -1); // typing replaces it
 
         this._panel.remove_all_transitions();
-        if (!this._settings.get_boolean('animations')) {
-            this._panel.opacity = 255;
-            this._panel.scale_x = this._panel.scale_y = 1;
-            return;
-        }
+        // GNOME skips this when animations are off in its settings.
         this._panel.opacity = 0;
         this._panel.scale_x = this._panel.scale_y = 0.97;
         this._panel.ease({
@@ -198,10 +195,7 @@ class AskBar extends St.Widget {
 
     _applyAppearance() {
         const toggle = (actor, name, on) => (on ? actor.add_style_class_name(name) : actor.remove_style_class_name(name));
-        toggle(this, 'ab-backdrop-dim', this._settings.get_boolean('dim-background'));
-        // Light colors follow the shell's style, checked on every open (see
-        // the note at the top of stylesheet.css).
-        const light = Main.getStyleVariant() === 'light';
+        const light = this._settings.get_string('theme') === 'light';
         toggle(this, 'ab-light', light);
         toggle(this._panel, 'ab-light', light);
         toggle(this._panel, 'ab-compact', this._settings.get_boolean('compact-mode'));
@@ -213,7 +207,6 @@ class AskBar extends St.Widget {
             return;
         Main.popModal(this._grab);
         this._grab = null;
-        this._lastQuery = this._actionsFor?.savedText ?? this._entry.text;
         this._actionsFor = null;
         this._entry.hint_text = HINT;
         this._cancelSearch();
@@ -223,11 +216,9 @@ class AskBar extends St.Widget {
     }
 
     // Centered horizontally, `panel-position` percent from the top of the
-    // monitor with the pointer (or the primary one).
+    // monitor with the pointer.
     _placePanel() {
-        const monitor = this._settings.get_string('open-on-monitor') === 'primary'
-            ? Main.layoutManager.primaryMonitor
-            : Main.layoutManager.currentMonitor;
+        const monitor = Main.layoutManager.currentMonitor;
         const area = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const width = Math.min(this._settings.get_int('panel-width') * scale, area.width * 0.9);
@@ -237,7 +228,8 @@ class AskBar extends St.Widget {
         const maxHeight = Math.max(0, Math.min(MAX_LIST_HEIGHT * scale, area.y + area.height - y - 24 * scale - chrome));
         this._scroll.set_style(`max-height: ${Math.floor(maxHeight / scale)}px;`);
         this._panel.width = width;
-        this._gridColumns = Math.max(3, Math.min(6, Math.floor(width / scale / 120)));
+        const [tileWidth, maxColumns] = this._settings.get_boolean('compact-mode') ? [94, 8] : [120, 6];
+        this._gridColumns = Math.max(3, Math.min(maxColumns, Math.floor(width / scale / tileWidth)));
         this._preview.setMaxHeight(Math.max(80, Math.floor((area.y + area.height - y) / scale) - 170));
         this._panel.set_pivot_point(0.5, 0);
         this._panel.set_position(
@@ -346,7 +338,7 @@ class AskBar extends St.Widget {
         this._results = results;
         this._list.destroy_all_children();
         this._filters.visible = mode !== 'actions';
-        this._footer.visible = mode !== null && this._settings.get_boolean('show-footer');
+        this._footer.visible = mode !== null;
         this._status.hide();
         for (const [filter, button] of this._filterButtons) {
             if (filter === mode)
@@ -364,17 +356,18 @@ class AskBar extends St.Widget {
         const names = new Map();
         for (const result of results)
             names.set(result.title, (names.get(result.title) ?? 0) + 1);
+        const small = this._settings.get_boolean('compact-mode');
         let gridRow;
         let section;
         this._rows = results.map((result, index) => {
             const app = result.id.startsWith('app:');
             const compact = app ? names.get(result.title) === 1
-                : mode !== MODES.HELP && this._settings.get_boolean('compact-mode');
+                : mode !== MODES.HELP && small;
             const tile = tiled(result);
             const row = new ResultRow(result, {
                 compact: compact && !result.id.startsWith('status:'),
                 wrapSubtitle: mode === MODES.HELP || result.id.startsWith('status:'),
-                query, grid: tile,
+                query, grid: tile, small,
                 topHit: index === 0 && Boolean(query) && mode === MODES.ALL &&
                     Boolean(result.activate) && !result.id.startsWith('web:'),
             });
